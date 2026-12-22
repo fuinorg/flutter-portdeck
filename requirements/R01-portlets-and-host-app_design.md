@@ -110,10 +110,13 @@ With Flutter 3.47.0 and two portlets in one native window, see the [prototype](.
 
 | Finding | Seen on |
 |---|---|
-| Two portlets run side by side, each with its own engine | Linux, Windows |
+| Two portlets run side by side, each with its own engine | Linux, Windows, macOS |
 | Each loaded portlet costs 105 to 165 MB of memory | Linux |
-| A portlet's backend can be a library in the same process, tried with Rust: 0.2 to 0.4 MB, and no more memory than a portlet without it | Linux, Windows |
+| Each loaded portlet costs 34 to 40 MB of memory | macOS |
+| An engine runs a portlet's own code only through an internal method of Flutter; without it the portlet shows the host app | macOS |
+| Loaded libraries of other makers probably need the entitlement `com.apple.security.cs.disable-library-validation` | macOS |
+| A portlet's backend can be a library in the same process, tried with Rust: 0.2 to 0.4 MB, and no more memory than a portlet without it | Linux, Windows, macOS |
 | Impeller must be off, or the window stands still for more than 3 seconds while a portlet loads | Windows |
 | An engine starts only with a first view; a portlet started `with-app` needs one that is never shown | Linux |
 
-**Not verified:** macOS.
+**Not verified:** on macOS a real mouse and keyboard, and portlets signed by another maker.

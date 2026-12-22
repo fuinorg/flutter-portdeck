@@ -9,12 +9,12 @@ is in [`requirements/`](../requirements/README.md); where the prototype differs 
 |---|---|
 | `api/module_api.h` | the C interface between host and module; the only thing both know |
 | `host/lib/main.dart` | the host's Dart code: finds modules, draws the menu |
-| `linux/my_application.cc`, `windows/flutter_window.*` | the host's native code: loads a library, places its view, passes messages |
-| `linux/module_shell.cc`, `windows/module_shell.cc` | a module's native code; the same source for every module |
+| `linux/my_application.cc`, `windows/flutter_window.*`, `macos/main.mm` | the host's native code: loads a library, places its view, passes messages |
+| `linux/module_shell.cc`, `windows/module_shell.cc`, `macos/module_shell.mm` | a module's native code; the same source for every module |
 | `form/lib/`, `feed/lib/`, `tasks/lib/` | the modules' Dart code; `link.dart` is the same file in each |
 | `service/feed_service.dart` | the program behind `feed` |
 | `tasks/backend/` | the backend of `tasks`, a Rust `cdylib` without dependencies |
-| `linux/build.sh`, `windows/build.ps1` | make Flutter projects in `work/`, copy the sources in, build into `out/` |
+| `linux/build.sh`, `windows/build.ps1`, `macos/build.sh` | make Flutter projects in `work/`, copy the sources in, build into `out/` |
 
 Never edit `work/` or `out/`; the build overwrites them.
 
@@ -30,7 +30,9 @@ out/modules/<id>/
   libtasks_backend.so  tasks only (Windows: tasks_backend.dll)
 ```
 
-The host looks in `../modules` beside its own folder, or where `POC_MODULES` points.
+On macOS a module holds `App.framework` (code and assets), `module.dylib` and, for `tasks`, `libtasks_backend.dylib`.
+
+The host looks in `../modules` beside its own folder, or where `POC_MODULES` points; `start.command` on macOS sets it.
 
 ## From click to picture
 
@@ -80,11 +82,19 @@ JSON objects with a `type`, over the message channel `poc/host` inside the modul
 | Linux, X11: clear GTK's GL context before the engine starts (`module_shell.cc`) | the engine cannot take its own context |
 | Wayland: suppress `eglTerminate` (`my_application.cc`) | opening a module again after closing ends the app |
 | Linux: do not close a module that is animating | the app can abort, see below |
+| macOS: name the module's compiled code to the engine, see below | every module shows the host inside itself |
+| macOS: do not resize hidden modules (`main.mm`) | a Flutter view waits up to a second for a picture in its new size |
+| macOS: with the hardened runtime and ad hoc signing, the entitlement `com.apple.security.cs.disable-library-validation` | the app does not start |
 
 **Closing while drawing (open fault):** with the turning gear of `tasks`, seven times opening and closing ended the app in 6 of 12
 runs even without the Rust backend, with `g_mutex_clear() called on uninitialised or locked mutex`. Without the gear 12 of 12 runs
 survived with the Rust backend. The likely cause is Flutter's Linux engine being taken down while its drawing thread still works.
 On Windows 6 of 6 runs survived the same, with Rust at work. The design avoids it: a portlet stays loaded until the app ends.
+
+**A module's own code on macOS (open risk):** a release engine looks for compiled Dart code by a name over the whole process and finds
+the host's. Flutter has a switch for it, `--aot-shared-library-name`, but no public way to set it on macOS. `macos/module_shell.mm`
+therefore makes a subclass of `FlutterEngine` at run time that overrides the internal method `switches`. When Flutter is raised, check
+that the method still exists and still returns a `std::vector<std::string>`: a missing one is reported, a changed type is not.
 
 ## Switches
 
@@ -93,8 +103,9 @@ Environment variables that turn a measure off, or on, to see its effect:
 | Variable | System | Effect |
 |---|---|---|
 | `POC_MODULES` | all | another folder with modules |
-| `POC_NO_FOCUS` | all | a click into a module does not move the keyboard focus |
-| `POC_LOG` | Windows | file for the log; on Linux it goes to standard error |
+| `POC_NO_FOCUS` | Linux, Windows | a click into a module does not move the keyboard focus |
+| `POC_LOG` | Windows, macOS | file for the log; on Linux it goes to standard error |
+| `POC_CODE=plain` | macOS | only Flutter's public interface: a module shows the host |
 | `POC_IMPELLER` | Windows | Impeller stays on |
 | `POC_KEEP_LIBRARY` | Windows | the library stays loaded after closing |
 | `POC_KEEP_GL` | Linux | GTK's GL context is not cleared |
@@ -107,7 +118,7 @@ Environment variables that turn a measure off, or on, to see its effect:
 
 1. Copy `form/` to `<id>/` and keep `link.dart`. Its `main` may take the module's folder as an argument.
 2. Add `icons/<id>.png`, 48 by 48 pixels.
-3. Add a `module` line to `linux/build.sh` and `windows/build.ps1`.
+3. Add a `module` line to `linux/build.sh`, `windows/build.ps1` and `macos/build.sh`.
 
 The host needs no change. If it does, the module knows too much.
 
@@ -120,13 +131,19 @@ closing the window ends the app and `feed-service`. There are no automated tests
 
 With Flutter 3.47.0 and Rust 1.100.1:
 
-| | Linux, X11 and Wayland | Windows |
-|---|---|---|
-| `form`, `tasks` with Rust | yes | yes |
-| `feed` | yes | yes; in this layout only built, not opened |
+| | Linux, X11 and Wayland | Windows | macOS 27.3, Apple silicon |
+|---|---|---|---|
+| `form`, `tasks` with Rust | yes | yes | yes, with input made by the app itself |
+| `feed` | yes | yes; in this layout only built, not opened | yes |
 
 Measured on Linux without a graphics card: `libtasks_backend.so` has 0.4 MB, a module draws its first frame 130 to 210 ms after the
 click, and `tasks` adds 104 to 112 MB, no more than `form`.
 
 Measured on Windows with a graphics card: `tasks_backend.dll` has 0.2 MB, a module draws its first frame 130 to 225 ms after the first
 click and 50 to 100 ms after later ones, and `tasks` adds 10 to 14 MB of working set, without what lies on the graphics card.
+
+Measured on macOS with Impeller: a module draws its first frame 140 to 165 ms after the first click and 13 to 15 ms after later ones,
+and each adds 34 to 40 MB. Closing `tasks` while its gear turns was survived 36 of 36 times. Closing gives the memory back.
+
+Open on macOS: after typing in the host and then in a module both fields show a text cursor, and arrow keys did not choose a menu
+entry in the test.
