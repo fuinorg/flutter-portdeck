@@ -79,12 +79,12 @@ JSON objects with a `type`, over the message channel `poc/host` inside the modul
 | Windows: close a module before replacing its folder | the loaded library's file is locked |
 | Linux, X11: clear GTK's GL context before the engine starts (`module_shell.cc`) | the engine cannot take its own context |
 | Wayland: suppress `eglTerminate` (`my_application.cc`) | opening a module again after closing ends the app |
-| Do not close a module that is animating | the app can abort, see below |
+| Linux: do not close a module that is animating | the app can abort, see below |
 
 **Closing while drawing (open fault):** with the turning gear of `tasks`, seven times opening and closing ended the app in 6 of 12
 runs even without the Rust backend, with `g_mutex_clear() called on uninitialised or locked mutex`. Without the gear 12 of 12 runs
 survived with the Rust backend. The likely cause is Flutter's Linux engine being taken down while its drawing thread still works.
-The design avoids it: a portlet stays loaded until the app ends.
+On Windows 6 of 6 runs survived the same, with Rust at work. The design avoids it: a portlet stays loaded until the app ends.
 
 ## Switches
 
@@ -122,8 +122,11 @@ With Flutter 3.47.0 and Rust 1.100.1:
 
 | | Linux, X11 and Wayland | Windows |
 |---|---|---|
-| `form`, `feed` | yes | yes, before the sources moved into this layout |
-| `tasks` with Rust | yes | not built yet |
+| `form`, `tasks` with Rust | yes | yes |
+| `feed` | yes | yes; in this layout only built, not opened |
 
 Measured on Linux without a graphics card: `libtasks_backend.so` has 0.4 MB, a module draws its first frame 130 to 210 ms after the
 click, and `tasks` adds 104 to 112 MB, no more than `form`.
+
+Measured on Windows with a graphics card: `tasks_backend.dll` has 0.2 MB, a module draws its first frame 130 to 225 ms after the first
+click and 50 to 100 ms after later ones, and `tasks` adds 10 to 14 MB of working set, without what lies on the graphics card.

@@ -112,7 +112,7 @@ With Flutter 3.47.0 and two portlets in one native window, see the [prototype](.
 |---|---|
 | Two portlets run side by side, each with its own engine | Linux, Windows |
 | Each loaded portlet costs 105 to 165 MB of memory | Linux |
-| A portlet's backend can be a library in the same process, tried with Rust: 0.4 MB, and no more memory than a portlet without it | Linux |
+| A portlet's backend can be a library in the same process, tried with Rust: 0.2 to 0.4 MB, and no more memory than a portlet without it | Linux, Windows |
 | Impeller must be off, or the window stands still for more than 3 seconds while a portlet loads | Windows |
 | An engine starts only with a first view; a portlet started `with-app` needs one that is never shown | Linux |
 

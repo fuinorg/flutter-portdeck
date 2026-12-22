@@ -48,9 +48,9 @@ Then:
 ## What we learned
 
 - **It works.** Modules built apart from each other run in one window, on Linux and Windows.
-- **The language behind a module does not matter.** The Rust backend is a file of 0.4 MB and starts with its module.
+- **The language behind a module does not matter.** The Rust backend is a file of less than half a MB and starts with its module.
 - **Each module costs memory**, about 100 MB or more on Linux, since it brings its own Flutter engine.
-- **A module should stay loaded.** Closing one while it is drawing can end the app.
+- **A module should stay loaded.** On Linux, closing one while it is drawing can end the app.
 - **There is no protection between modules.** A hard crash in one ends all.
 
 Events between modules, menus from files, the inbox and signatures are described in the requirements and not part of this prototype.
