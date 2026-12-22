@@ -75,6 +75,9 @@ static PocModule* create(void* parent, const char* directory, PocModuleMessage o
   properties.assets_path = assets.c_str();
   properties.icu_data_path = icu.c_str();
   properties.aot_library_path = app.c_str();
+  const char* arguments[] = {directory};  // main() of the module gets its folder
+  properties.dart_entrypoint_argc = 1;
+  properties.dart_entrypoint_argv = arguments;
   RECT area;
   GetClientRect(static_cast<HWND>(parent), &area);
   // Impeller, the default, compiles its shaders for seconds at every start of an engine here.

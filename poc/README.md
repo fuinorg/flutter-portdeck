@@ -1,64 +1,58 @@
-# Prototype: modules loaded into a running Flutter app
+# Prototype
 
-A host app loads two modules at run time and shows them in one native window. Each module is a native library with its own Flutter
-engine. The prototype backs the figures in the [design of R1](../requirements/R01-portlets-and-host-app_design.md#measured); it is
-not the start of the packages. What the requirements call a portlet is a "module" here.
+This small app shows the central idea of Portdeck at work: an app that loads its parts while it runs. Each part, called a *module*
+here and a *portlet* in the [requirements](../requirements/README.md), is built on its own and draws its own page. The app only
+draws the menu on the left.
 
-## What it shows
+![The app with the module Form open and two new tasks reported by the module Tasks](screenshot.png)
 
-- A module is loaded at the first click and draws its own pages beside the host's menu.
-- Its state stays while another module is shown: typed text, scroll position, an open dialog.
-- A module can be exchanged for another version without building the host again.
-- A module can have a backend of its own: `feed` follows a small service over TCP on 127.0.0.1.
-- Buttons in `form` show what a fault does: *Throw* and *Break build* stay in the module, *Block 3 s* stops the whole window,
-  *exit(7)* and *Crash hard* end the app on purpose.
+It is an experiment, not the start of the finished packages.
 
-## What it does not show
+## The three modules
 
-- The interface of the design. It has only `create`, `resize`, `send` and `close`, see [`module_api.h`](api/module_api.h).
-- `portlet.json`, `portal.json`, menus from files, events, services, the inbox, signatures.
-- macOS, iOS and Android.
-
-## Layout
-
-| Folder | Content |
+| Module | What it shows |
 |---|---|
-| `api/` | the C interface between host and module |
-| `host/` | the host app's Dart code |
-| `form/`, `feed/` | the Dart code of the two modules |
-| `service/` | the service behind `feed`, in Dart |
-| `linux/`, `windows/` | the native code of host and module, and the scripts to build and start |
-| `icons/` | the modules' icons |
+| **Service feed** | a module with a separate small program behind it, which sends new entries every few seconds |
+| **Form** | input fields, menus, a long list and a dialog, and what happens when a module fails |
+| **Tasks (Rust)** | a module whose backend is written in Rust and runs inside the app |
 
-`work/` and `out/` are made by the build.
+## Try it
 
-## Build and start
+You need [Flutter](https://docs.flutter.dev/get-started/install) with its tools for desktop apps, and
+[Rust](https://www.rust-lang.org/tools/install).
 
-The figures come from Flutter 3.47.0.
-
-**Linux** needs Flutter's tools for Linux desktop apps (clang, CMake, Ninja, GTK 3):
+**Linux**
 
 ```
 bash linux/build.sh
 bash out/start.sh
 ```
 
-**Windows** needs the Visual Studio Build Tools 2022 with C++, in their default folder:
+**Windows** (also needs the Visual Studio Build Tools 2022 with C++)
 
 ```
 powershell -ExecutionPolicy Bypass -File windows\build.ps1
 out\start.cmd
 ```
 
-## Exchange a module
+Then:
 
-1. Open *Form*, then press *Close module*. Windows locks the library's file until then.
-2. Replace the folder `out/modules/form` with `out/exchange/form`.
-3. Press *Find again* and open *Form*: it says version 2.
+1. **Open *Form* and type something.** Go to *Service feed* and back: your text is still there.
+2. **Stay on *Form* for a few seconds** after you opened *Tasks (Rust)* once. A red number in the menu counts the new tasks.
+3. **Press *Work 3 s* in *Tasks (Rust)*.** The gear keeps turning, since Rust works beside the window. *Block 3 s* in *Form* stops
+   the whole window instead, since it works in the drawing thread.
+4. **Exchange a module while the app runs.** Press *Close module* in *Form*, replace the folder `out/modules/form` with
+   `out/exchange/form`, press *Find again* and open *Form*. It now says version 2.
+5. **Break something.** *Throw*, *Break build* and *Panic* are survived. *exit(7)* and *Crash hard* end the whole app.
 
-## Worth knowing
+## What we learned
 
-- **Windows:** Impeller is off in the host and in the modules. With it, the window stands still for more than 3 seconds while a
-  module loads. Set `POC_IMPELLER=1` to see it.
-- **Linux:** closing and opening modules again does not give the memory back. On Wayland it works only because the host suppresses
-  a call inside Flutter; `POC_EGL_TERMINATE=1` turns that off.
+- **It works.** Modules built apart from each other run in one window, on Linux and Windows.
+- **The language behind a module does not matter.** The Rust backend is a file of 0.4 MB and starts with its module.
+- **Each module costs memory**, about 100 MB or more on Linux, since it brings its own Flutter engine.
+- **A module should stay loaded.** Closing one while it is drawing can end the app.
+- **There is no protection between modules.** A hard crash in one ends all.
+
+Events between modules, menus from files, the inbox and signatures are described in the requirements and not part of this prototype.
+
+How it is built inside is described in [AGENTS.md](AGENTS.md).

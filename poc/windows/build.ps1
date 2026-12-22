@@ -1,4 +1,4 @@
-# Builds the prototype on Windows into ..\out. Needs Flutter and the Visual Studio Build Tools 2022 with C++.
+# Builds the prototype on Windows into ..\out. Needs Flutter, the Visual Studio Build Tools 2022 with C++, and Rust.
 # usage: powershell -ExecutionPolicy Bypass -File windows\build.ps1
 $ErrorActionPreference = 'Continue'
 $S = Split-Path $PSScriptRoot; $O = "$S\out"; $W = "$S\work"; mkdir $W -Force | Out-Null
@@ -46,6 +46,9 @@ Copy-Item "$W\host\build\windows\x64\runner\Release" "$O\host" -Recurse
 module form 'Form' 1 "$O\modules"
 module feed 'Service feed' 1 "$O\modules"
 module form 'Form' 2 "$O\exchange"
+module tasks 'Tasks (Rust)' 1 "$O\modules"
+cargo build --release --locked --manifest-path "$S\tasks\backend\Cargo.toml" --target-dir "$W\tasks-backend"; must 'tasks_backend.dll'
+Copy-Item "$W\tasks-backend\release\tasks_backend.dll" "$O\modules\tasks"
 dart compile exe "$S\service\feed_service.dart" -o "$O\feed-service.exe"; must 'service'
 Copy-Item "$S\windows\start.cmd", "$S\windows\start.ps1" $O
 Get-ChildItem $O | ForEach-Object { "{0} {1:N1} MB" -f $_.Name, ((Get-ChildItem $_.FullName -Recurse -File | Measure-Object Length -Sum).Sum / 1MB) }

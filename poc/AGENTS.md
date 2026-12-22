@@ -1,0 +1,129 @@
+# Technical guide to the prototype
+
+For an agent, or a person, who changes this code. The purpose and how to try it are in [README.md](README.md). The target design
+is in [`requirements/`](../requirements/README.md); where the prototype differs from it, the design holds.
+
+## Map
+
+| Path | Content |
+|---|---|
+| `api/module_api.h` | the C interface between host and module; the only thing both know |
+| `host/lib/main.dart` | the host's Dart code: finds modules, draws the menu |
+| `linux/my_application.cc`, `windows/flutter_window.*` | the host's native code: loads a library, places its view, passes messages |
+| `linux/module_shell.cc`, `windows/module_shell.cc` | a module's native code; the same source for every module |
+| `form/lib/`, `feed/lib/`, `tasks/lib/` | the modules' Dart code; `link.dart` is the same file in each |
+| `service/feed_service.dart` | the program behind `feed` |
+| `tasks/backend/` | the backend of `tasks`, a Rust `cdylib` without dependencies |
+| `linux/build.sh`, `windows/build.ps1` | make Flutter projects in `work/`, copy the sources in, build into `out/` |
+
+Never edit `work/` or `out/`; the build overwrites them.
+
+## A built module
+
+```
+out/modules/<id>/
+  module.json          id, name, icon, library
+  icon.png
+  module.so|.dll       module_shell, exports poc_module_api
+  lib/libapp.so        the compiled Dart code (Windows: app.so beside module.dll)
+  flutter_assets/
+  libtasks_backend.so  tasks only (Windows: tasks_backend.dll)
+```
+
+The host looks in `../modules` beside its own folder, or where `POC_MODULES` points.
+
+## From click to picture
+
+1. Host Dart calls `load` on the method channel `poc/modules` with `id`, `directory`, `library`.
+2. Host native loads the library, gets `poc_module_api`, checks `api_version`, and calls `create(parent, directory, callback, context)`.
+3. The shell starts an engine with the module's own Dart code. `directory` is the one argument of the module's `main`.
+4. The module's view becomes a child of `parent`. After its first frame the shell reports `ready`.
+
+`create`, `resize`, `send`, `close` and the callback run on the host's main thread only.
+
+## Messages
+
+JSON objects with a `type`, over the message channel `poc/host` inside the module.
+
+| `type` | Direction | Meaning |
+|---|---|---|
+| `listening` | module Dart to shell | from here on the shell delivers; it keeps earlier messages until then |
+| `ready`, `failed` | shell to host | first frame drawn; could not start, with `reason` |
+| `theme` | host to module | `dark` |
+| `shown` | host to module | `shown`: whether the module is the visible one |
+| `count` | module to host | the number in the menu |
+| `title` | module to host | what the host shows above the page |
+
+## The Rust backend
+
+| Function | Called by | Meaning |
+|---|---|---|
+| `backend_start(post, port)` | Dart | starts a thread, returns a handle |
+| `backend_command(handle, n)` | Dart | 0 adds a task, 1 works for 3 s, 2 panics; returns at once |
+| `backend_stop(handle)` | a Dart `NativeFinalizer` | stops the thread and waits for it |
+
+- **Messages go through `NativeApi.postCObject` to a Dart port, never through a callback.** A port that is gone refuses a message; a
+  callback into a closed module would crash.
+- **The `NativeFinalizer` is held in a static field.** Dart runs a finalizer at the end of an engine only while it is reachable. Without
+  the field the Rust thread keeps running after the module is closed.
+- **`DartObject` mirrors `Dart_CObject`** of the Dart SDK, for texts only. Compare it when Flutter is raised.
+- **A panic must not cross into C.** It is caught in the backend's loop; new exported functions need the same care.
+- Another language fits as well, if it can export these three C functions.
+
+## Rules learned the hard way
+
+| Rule | Otherwise |
+|---|---|
+| Windows: no Unix sockets, use TCP on 127.0.0.1 | a fault in the driver `afunix.sys` can restart the machine |
+| Windows: Impeller off in host and modules | the window stands still for more than 3 s at each load |
+| Windows: close a module before replacing its folder | the loaded library's file is locked |
+| Linux, X11: clear GTK's GL context before the engine starts (`module_shell.cc`) | the engine cannot take its own context |
+| Wayland: suppress `eglTerminate` (`my_application.cc`) | opening a module again after closing ends the app |
+| Do not close a module that is animating | the app can abort, see below |
+
+**Closing while drawing (open fault):** with the turning gear of `tasks`, seven times opening and closing ended the app in 6 of 12
+runs even without the Rust backend, with `g_mutex_clear() called on uninitialised or locked mutex`. Without the gear 12 of 12 runs
+survived with the Rust backend. The likely cause is Flutter's Linux engine being taken down while its drawing thread still works.
+The design avoids it: a portlet stays loaded until the app ends.
+
+## Switches
+
+Environment variables that turn a measure off, or on, to see its effect:
+
+| Variable | System | Effect |
+|---|---|---|
+| `POC_MODULES` | all | another folder with modules |
+| `POC_NO_FOCUS` | all | a click into a module does not move the keyboard focus |
+| `POC_LOG` | Windows | file for the log; on Linux it goes to standard error |
+| `POC_IMPELLER` | Windows | Impeller stays on |
+| `POC_KEEP_LIBRARY` | Windows | the library stays loaded after closing |
+| `POC_KEEP_GL` | Linux | GTK's GL context is not cleared |
+| `POC_EGL_TERMINATE` | Linux | `eglTerminate` is not suppressed |
+| `POC_DEEPBIND` | Linux | loads modules with `RTLD_DEEPBIND` |
+
+`POC_FEED_PORT_FILE` is set by the start script; the service writes its port there.
+
+## Add a module
+
+1. Copy `form/` to `<id>/` and keep `link.dart`. Its `main` may take the module's folder as an argument.
+2. Add `icons/<id>.png`, 48 by 48 pixels.
+3. Add a `module` line to `linux/build.sh` and `windows/build.ps1`.
+
+The host needs no change. If it does, the module knows too much.
+
+## Check a change
+
+Build, start, and look: every module opens, typed text survives a switch, the number in the menu counts, the exchange works, and
+closing the window ends the app and `feed-service`. There are no automated tests.
+
+## Verified
+
+With Flutter 3.47.0 and Rust 1.100.1:
+
+| | Linux, X11 and Wayland | Windows |
+|---|---|---|
+| `form`, `feed` | yes | yes, before the sources moved into this layout |
+| `tasks` with Rust | yes | not built yet |
+
+Measured on Linux without a graphics card: `libtasks_backend.so` has 0.4 MB, a module draws its first frame 130 to 210 ms after the
+click, and `tasks` adds 104 to 112 MB, no more than `form`.

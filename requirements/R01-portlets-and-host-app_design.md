@@ -70,6 +70,7 @@ The `id` is a domain of the maker, written backwards, and a name: `org.example.m
 A loaded portlet stays loaded until the app ends. One that is not needed is hidden. Unloading is possible, but:
 
 - **Linux:** the memory is not given back. Each unloading and loading again costs about 90 MB.
+- **Linux:** closing a portlet while it draws can end the whole app, seen in 6 of 12 runs with an animation.
 - **Wayland:** opening a portlet again after closing it ends the whole app, unless a call inside Flutter is suppressed.
 
 ## Interface
@@ -111,6 +112,7 @@ With Flutter 3.47.0 and two portlets in one native window, see the [prototype](.
 |---|---|
 | Two portlets run side by side, each with its own engine | Linux, Windows |
 | Each loaded portlet costs 105 to 165 MB of memory | Linux |
+| A portlet's backend can be a library in the same process, tried with Rust: 0.4 MB, and no more memory than a portlet without it | Linux |
 | Impeller must be off, or the window stands still for more than 3 seconds while a portlet loads | Windows |
 | An engine starts only with a first view; a portlet started `with-app` needs one that is never shown | Linux |
 

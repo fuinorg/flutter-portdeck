@@ -51,6 +51,8 @@ static PocModule* create(void* parent, const char* directory, PocModuleMessage o
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_aot_library_path(project, app);
   fl_dart_project_set_assets_path(project, assets);
+  gchar* arguments[] = {const_cast<gchar*>(directory), nullptr};  // main() of the module gets its folder
+  fl_dart_project_set_dart_entrypoint_arguments(project, arguments);
   m->view = fl_view_new(project);
   g_autoptr(FlStringCodec) codec = fl_string_codec_new();
   m->channel = fl_basic_message_channel_new(fl_engine_get_binary_messenger(fl_view_get_engine(m->view)), "poc/host",

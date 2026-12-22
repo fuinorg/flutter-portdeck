@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the prototype on Linux into ../out. Needs Flutter's desktop build tools for Linux (clang, GTK 3).
+# Builds the prototype on Linux into ../out. Needs Flutter's desktop build tools for Linux (clang, GTK 3) and Rust.
 # usage: bash linux/build.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."; S=$PWD; O=$S/out; W=$S/work
@@ -26,7 +26,10 @@ module() { # name shown-name version output-dir
 (app host 1) & a=$!
 (module form Form 1 "$O/modules"; module form Form 2 "$O/exchange") & b=$!
 (module feed "Service feed" 1 "$O/modules") & c=$!
+(module tasks "Tasks (Rust)" 1 "$O/modules"
+  cargo build --release --locked --manifest-path "$S/tasks/backend/Cargo.toml" --target-dir "$W/tasks-backend"
+  cp "$W/tasks-backend/release/libtasks_backend.so" "$O/modules/tasks/") & e=$!
 dart compile exe "$S/service/feed_service.dart" -o "$O/feed-service" & d=$!
-wait $a; wait $b; wait $c; wait $d
+wait $a; wait $b; wait $c; wait $d; wait $e
 cp -r "$W/host/build/linux/$A/release/bundle" "$O/host"; cp "$S/linux/start.sh" "$O/"
 echo "Done. Start it with: bash $O/start.sh"
