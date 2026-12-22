@@ -105,7 +105,7 @@ A small tool in `portdeck_api` runs in the portlet's own build. It goes through 
 
 ## Measured
 
-With Flutter 3.47.0 and two portlets in one native window:
+With Flutter 3.47.0 and two portlets in one native window, see the [prototype](../poc/README.md):
 
 | Finding | Seen on |
 |---|---|
