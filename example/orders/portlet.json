@@ -1,0 +1,18 @@
+{
+  "id": "org.example.orders",
+  "name": "Orders",
+  "version": "1.0.0",
+  "api": 1,
+  "maker": "Example",
+  "license": "Apache-2.0",
+  "help": true,
+  "menu": [
+    {
+      "id": "orders", "label": "Orders", "icon": "list_alt", "opens": "orders:all", "badge": "news",
+      "items": [ { "each": "orders", "id": "order/{order}", "label": "Order {order}", "opens": "order:{order}" } ]
+    },
+    { "id": "for/{machine}", "label": "Orders for it", "icon": "list_alt", "opens": "orders:{machine}", "parent": "machine:{machine}" }
+  ],
+  "opens": [ { "address": "orders", "view": "list" }, { "address": "order", "view": "order" } ],
+  "listens": [ { "type": "org.example.machine.added", "wakes": true } ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "org.example.machines",
+  "name": "Machines",
+  "version": "1.0.0",
+  "api": 1,
+  "maker": "Example",
+  "license": "Apache-2.0",
+  "start": "with-app",
+  "settings": true,
+  "menu": {
+    "id": "machines", "label": "Machines", "icon": "precision_manufacturing", "opens": "machines:all", "count": "total",
+    "items": [ { "each": "machines", "id": "machine/{machine}", "label": "{name}", "opens": "machine:{machine}" } ]
+  },
+  "opens": [ { "address": "machines", "view": "list" }, { "address": "machine", "view": "machine" } ],
+  "sends": [ "org.example.machine.added", "org.fuin.portdeck.notification", "org.fuin.portdeck.notification.gone" ],
+  "listens": [ { "type": "org.fuin.portdeck.notification.action", "wakes": true } ]
+}

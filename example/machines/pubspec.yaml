@@ -1,0 +1,27 @@
+name: portdeck_example_machines
+description: A portlet with machines. It knows no other portlet.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  portdeck_api:
+    path: ../../packages/portdeck_api
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+  portdeck_test_portal:
+    path: ../../test_portal
+
+flutter:
+  uses-material-design: true
+  assets:
+    # For an app that builds this portlet in, and for the test portal.
+    - portlet.json
