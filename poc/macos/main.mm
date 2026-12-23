@@ -92,7 +92,10 @@ static void OnModuleMessage(void* context, const char* json) {
   [_channel invokeMethod:method arguments:@{@"id" : [NSString stringWithUTF8String:of.c_str()], @"text" : text}];
 }
 
-- (std::string)load:(const std::string&)id directory:(NSString*)directory library:(NSString*)library {
+- (std::string)load:(const std::string&)id
+           directory:(NSString*)directory
+             library:(NSString*)library
+            headless:(BOOL)headless {
   auto began = Clock::now();
   void* handle = dlopen(library.fileSystemRepresentation, RTLD_NOW | RTLD_LOCAL);
   if (!handle) {
@@ -111,9 +114,9 @@ static void OnModuleMessage(void* context, const char* json) {
   l->api = api;
   l->began = began;
   l->box = [[NSView alloc] initWithFrame:[self area]];
-  [_content addSubview:l->box positioned:NSWindowAbove relativeTo:nil];
+  if (!headless) [_content addSubview:l->box positioned:NSWindowAbove relativeTo:nil];
   _loaded[id] = l;
-  l->module = api->create((__bridge void*)l->box, directory.UTF8String, OnModuleMessage, l);
+  l->module = api->create(headless ? nullptr : (__bridge void*)l->box, directory.UTF8String, OnModuleMessage, l);
   Log("create of " + id + " returned after " + Millis(began) + " ms");
   if (!l->module) {
     _loaded.erase(id);
@@ -180,7 +183,8 @@ static void OnModuleMessage(void* context, const char* json) {
   NSString* named = args[@"id"];
   std::string id = named ? named.UTF8String : "";
   if ([call.method isEqualToString:@"load"]) {
-    std::string why = [self load:id directory:args[@"directory"] library:args[@"library"]];
+    std::string why = [self load:id directory:args[@"directory"] library:args[@"library"]
+                        headless:[args[@"headless"] boolValue]];
     if (!why.empty()) {
       Log("load failed: " + why);
       result([FlutterError errorWithCode:@"module" message:[NSString stringWithUTF8String:why.c_str()] details:nil]);
