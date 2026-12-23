@@ -1,0 +1,20 @@
+name: portdeck_api
+description: What a portlet and the portal agree on. The only Portdeck package a portlet depends on.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+dependencies:
+  crypto: ^3.0.8
+  cryptography: ^2.9.0
+  flutter:
+    sdk: flutter
+  pub_semver: ^2.2.1
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter

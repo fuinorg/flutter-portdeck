@@ -1,0 +1,8 @@
+{
+  "id": "org.example.probe_NAME",
+  "name": "Probe NAME",
+  "version": "1.0.0",
+  "api": 1,
+  "menu": { "id": "probe", "label": "Probe", "icon": "bug_report", "opens": "probe:all" },
+  "opens": [ { "address": "probe", "view": "page" } ]
+}

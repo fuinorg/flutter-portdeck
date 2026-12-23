@@ -1,0 +1,16 @@
+name: portdeck_probe
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  greeting:
+    path: ../greeting_GREETING
+  portdeck_api:
+    path: ../../../../portdeck_api
+
+flutter:
+  uses-material-design: true
