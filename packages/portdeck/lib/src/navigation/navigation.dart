@@ -48,6 +48,9 @@ class Navigation extends ChangeNotifier {
   final _visited = <Address>[];
   var _at = -1;
 
+  /// Counts the steps, so that one which waited for an answer knows whether another was taken meanwhile.
+  var _steps = 0;
+
   /// Until the portlet said for the first time what it shows for the address.
   var _fresh = false;
 
@@ -67,10 +70,7 @@ class Navigation extends ChangeNotifier {
     }
     _leaveFor(address, () {
       if (_at < 0 || (_visited[_at] != address && !replace)) {
-        _visited.removeRange(_at + 1, _visited.length);
-        _visited.add(address);
-        if (_visited.length > _most) _visited.removeAt(0);
-        _at = _visited.length - 1;
+        _add(address);
       } else {
         _visited[_at] = address;
       }
@@ -81,24 +81,40 @@ class Navigation extends ChangeNotifier {
   void back() {
     if (!canGoBack) return;
     if (_inFront) return _show();
-    _leaveFor(_visited[_at - 1], () => _at--);
+    _step(_at - 1);
   }
 
   void forward() {
     if (!canGoForward) return;
-    _leaveFor(_visited[_at + 1], () => _at++);
+    _step(_at + 1);
+  }
+
+  /// Goes to a page of the list. The portlet may move on while it is asked, as after saving, and so change the list. The page is
+  /// then the one the person saw behind the button, and a new step if it is no longer there.
+  void _step(int to) {
+    final address = _visited[to];
+    _leaveFor(address, () => to < _visited.length && _visited[to] == address ? _at = to : _add(address));
+  }
+
+  void _add(Address address) {
+    _visited.removeRange(_at + 1, _visited.length);
+    _visited.add(address);
+    if (_visited.length > _most) _visited.removeAt(0);
+    _at = _visited.length - 1;
   }
 
   /// Does [step] and shows the page. A portlet keeps its page while another one has the area, so nothing is lost by going to
   /// another portlet, or back to a page that still stands. Only if a portlet has to show another page than it does, whether it is
-  /// seen now or not, it is asked first.
+  /// seen now or not, it is asked first. If the person goes elsewhere before the answer, the step is not taken any more.
   void _leaveFor(Address address, void Function() step, {String? notice}) {
     final opener = _portlets.openerOf(address.kind)!, now = _pages.addressOf(opener);
     if (now == null || (now.kind == address.kind && now.what == address.what)) {
       step();
       return _show(notice);
     }
+    final steps = _steps;
     _leaving.mayLeave(LeaveReason.page, [opener]).then((may) {
+      if (steps != _steps) return;
       if (may) {
         step();
         _show(notice);
@@ -110,6 +126,7 @@ class Navigation extends ChangeNotifier {
 
   void _show([String? notice]) {
     final address = _visited[_at];
+    _steps++;
     _fresh = true;
     _pages.open(_portlets.openerOf(address.kind)!, address: address);
     if (notice != null) _pages.notice = notice;
@@ -133,9 +150,7 @@ class Navigation extends ChangeNotifier {
     if (_fresh || (address.kind == now.kind && address.what == now.what)) {
       _visited[_at] = address;
     } else {
-      _visited.removeRange(_at + 1, _visited.length);
-      _visited.add(address);
-      _at++;
+      _add(address);
     }
     _fresh = false;
     _keep();

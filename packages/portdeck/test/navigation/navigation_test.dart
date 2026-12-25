@@ -168,6 +168,72 @@ void main() {
     });
   });
 
+  group('while a portlet is asked whether its page may go', () {
+    /// `one` shows `one:2`, with `one:1` before it, and does not answer by itself.
+    Future<void> visit(WidgetTester tester) async {
+      await start(tester);
+      await go(tester, 'one:1');
+      await go(tester, 'one:2');
+    }
+
+    Future<void> mayLeave(WidgetTester tester) => tell(tester, 'one', const LeaveAnswer(open: []));
+
+    testWidgets('and the person goes elsewhere, a late answer to back changes nothing', (tester) async {
+      await visit(tester);
+      native.silent.add('org.a.one');
+      core.navigation.back();
+      await go(tester, 'two:all');
+      await mayLeave(tester);
+      expect(shown(), 'org.a.two two:all');
+      core.navigation.back();
+      await tester.pump();
+      expect(shown(), 'org.a.one one:2');
+    });
+
+    testWidgets('and the person goes elsewhere, a late answer to forward changes nothing', (tester) async {
+      await visit(tester);
+      await press(tester, 'Back');
+      native.silent.add('org.a.one');
+      core.navigation.forward();
+      await go(tester, 'two:all');
+      await mayLeave(tester);
+      expect(shown(), 'org.a.two two:all');
+      expect(core.navigation.canGoForward, isFalse);
+    });
+
+    testWidgets('and it moves on itself, as after saving something new, back leads where it did', (tester) async {
+      await visit(tester);
+      await tell(tester, 'one', PlaceMessage(address: at('one:2'), title: 'One'));
+      native.silent.add('org.a.one');
+      core.navigation.back();
+      await tell(tester, 'one', PlaceMessage(address: at('one:4711'), title: 'One'));
+      await mayLeave(tester);
+      expect(shown(), 'org.a.one one:1');
+      expect(core.navigation.canGoBack, isFalse);
+    });
+
+    testWidgets('and it moves on itself, forward still leads where it did', (tester) async {
+      await visit(tester);
+      await press(tester, 'Back');
+      await tell(tester, 'one', PlaceMessage(address: at('one:1'), title: 'One'));
+      native.silent.add('org.a.one');
+      core.navigation.forward();
+      await tell(tester, 'one', PlaceMessage(address: at('one:4711'), title: 'One'));
+      await mayLeave(tester);
+      expect(shown(), 'org.a.one one:2');
+      expect(core.navigation.canGoForward, isFalse);
+    });
+
+    testWidgets('a second step meanwhile does not take the first one away', (tester) async {
+      await visit(tester);
+      native.silent.add('org.a.one');
+      core.navigation.back();
+      core.navigation.go(at('one:3'));
+      await mayLeave(tester);
+      expect(shown(), 'org.a.one one:1');
+    });
+  });
+
   group('the first page', () {
     Future<void> first(WidgetTester tester) async {
       core.start();
