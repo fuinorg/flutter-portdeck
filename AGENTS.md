@@ -53,6 +53,8 @@ Load the skill from `.agents/skills/` before you start, not after.
 | start on a reported bug | `fuin-bugfixing` |
 | change code of any kind | `fuin-code` |
 | change Java code or a `pom.xml` | `fuin-java` |
+| change Dart code or a `pubspec.yaml` | `fuin-dart` |
+| change or test a Flutter app, widget or plugin | `fuin-flutter` |
 | change a workflow in `.github/`, or look into a failed run | `fuin-github-actions` |
 | write, run or judge a test | `fuin-testing` |
 | commit, amend, rebase or push | `fuin-commits` |

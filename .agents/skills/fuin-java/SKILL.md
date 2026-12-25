@@ -1,6 +1,6 @@
 ---
 name: fuin-java
-description: Rules for Java code and Maven builds - Javadoc, null safety, test names, file handling, the Maven wrapper, modules, pinned versions, snapshots, releases and licenses. Use before changing Java code, a pom.xml or a release, together with fuin-code.
+description: Rules for Java code and Maven builds - Javadoc, null safety, test names, the Maven wrapper, modules, pinned versions, snapshots, releases and licenses. Use before changing Java code, a pom.xml or a release, together with fuin-code.
 ---
 
 # fuin-java
@@ -14,8 +14,6 @@ description: Rules for Java code and Maven builds - Javadoc, null safety, test n
 - **Prefer immutable value objects**, and return an unmodifiable view or a copy of an internal collection.
 - **Write for the Java version the project compiles for**, as its `pom.xml` says, not for the JDK installed.
 - **An interrupt is never swallowed**: restore it with `Thread.currentThread().interrupt()` or pass it on.
-- **A file another program reads is written beside its target and then moved over it** with `ATOMIC_MOVE`, so nobody
-  reads half of it.
 
 ## Tests
 
