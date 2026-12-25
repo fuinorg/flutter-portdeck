@@ -159,6 +159,13 @@ class _CheckAppState extends State<CheckApp> {
         'a broken library fails with the reason',
         !await portlets[broken]!.start() && portlets[broken]!.failure!.contains('its library cannot be loaded'),
       );
+      // Others that cannot start have the reason as their name.
+      for (final each in portlets.all.where((each) => each.id.startsWith('org.example.wrong'))) {
+        ok(
+          'it fails in words: ${each.manifest.name}',
+          !await each.start() && each.failure!.contains(each.manifest.name),
+        );
+      }
       final entry = core.menu.rows.whereType<ItemRow>().firstWhere((each) => each.node.portlet.id == inboxId).node;
       // Both portlets run by now, and each has sent one.
       final counted = await until(() => core.menu.countOf(entry) == '2');

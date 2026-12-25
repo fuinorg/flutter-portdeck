@@ -1,7 +1,9 @@
 name: portdeck_test_portal
-description: Runs one portlet alone and shows what it answers. For the developers of a portlet.
+description: Runs one Portdeck portlet alone, sends it what the portal can send, and shows what it answers. For developing and testing a portlet.
 version: 0.1.0
-publish_to: none
+repository: https://github.com/fuinorg/flutter-portdeck/tree/main/test_portal
+issue_tracker: https://github.com/fuinorg/flutter-portdeck/issues
+topics: [desktop, testing, portal]
 
 environment:
   sdk: ^3.13.0
@@ -10,8 +12,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  portdeck_api:
-    path: ../packages/portdeck_api
+  portdeck_api: ^0.1.0
 
 dev_dependencies:
   flutter_lints: ^6.0.0

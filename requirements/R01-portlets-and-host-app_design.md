@@ -71,7 +71,8 @@ The `id` is a domain of the maker, written backwards, and a name: `org.example.m
 A loaded portlet stays loaded until the app ends. One that is not needed is hidden. Unloading is possible, but:
 
 - **Linux:** the memory is not given back. Each unloading and loading again costs about 90 MB.
-- **Linux:** closing a portlet while it draws can end the whole app, seen in 6 of 12 runs with an animation.
+- **Linux:** closing a portlet while it draws ended the whole prototype in 6 of 12 runs with an animation (Flutter 3.47.0). With
+  3.47.2 and the present shell 160 of 160 quits with an animation were clean; why the prototype ended was not found.
 - **Wayland:** opening a portlet again after closing it ends the whole app, unless a call inside Flutter is suppressed.
 
 ## Interface

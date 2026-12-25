@@ -80,10 +80,12 @@ class _Refused implements Exception {
 
 /// What is signed: the path of every file in the folder with the hash of its content, and of every link with its target.
 List<int> _contents(Directory folder) {
-  final root = folder.path.endsWith('/') ? folder.path : '${folder.path}/';
+  // Windows separates the parts of a path in its own way.
+  String plain(String path) => Platform.isWindows ? path.replaceAll(r'\', '/') : path;
+  final root = plain(folder.path).endsWith('/') ? folder.path : '${folder.path}/';
   final entries = <List<String>>[];
   for (final each in folder.listSync(recursive: true, followLinks: false)) {
-    final path = each.path.substring(root.length);
+    final path = plain(each.path.substring(root.length));
     final name = path.split('/').last;
     // The Finder leaves its notes in every folder somebody looks at; nothing loads them.
     if (path == signatureFile || name == '.DS_Store') continue;
@@ -91,7 +93,7 @@ List<int> _contents(Directory folder) {
       case File():
         entries.add(['file', path, '${sha256.convert(each.readAsBytesSync())}']);
       case Link():
-        final target = each.targetSync();
+        final target = plain(each.targetSync());
         // What lies outside is not signed.
         if (!_staysInside(path, target)) throw _Refused('the link "$path" leads out of its folder');
         entries.add(['link', path, target]);
@@ -102,7 +104,7 @@ List<int> _contents(Directory folder) {
 }
 
 bool _staysInside(String path, String target) {
-  if (target.startsWith('/')) return false;
+  if (target.startsWith('/') || (Platform.isWindows && target.contains(':'))) return false;
   var depth = path.split('/').length - 1;
   for (final step in target.split('/')) {
     if (step == '..') {

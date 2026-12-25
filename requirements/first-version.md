@@ -4,9 +4,12 @@ As of 2026-12-23, on macOS 26.7.3 with Apple silicon and Flutter 3.47.2. A perso
 and its icons, the orders, the link to a machine and the way back, "Set up a machine", the inbox, and the question about input that is not
 saved. **Nothing else was looked at, and nobody has gone through the lines below one by one**: how the rest looks and feels is open.
 
+As of 2026-12-25 `check` and `example` pass on Linux too, on x64 with X11 on a screen in memory, and on Windows 11 on x64. No person
+has looked at the app there. What was tried by hand below was tried on macOS.
+
 | Kind | Means |
 |---|---|
-| **App** | the real app did it, with loaded portlets: `check` is [`packages/portdeck/check/check.sh`](../packages/portdeck/check/check.sh), `example` is [`example/check.sh`](../example/check.sh). Clicks and keys were made inside the app, not by a hand |
+| **App** | the real app did it, with loaded portlets: `check` is [`packages/portdeck/check/check.sh`](../packages/portdeck/check/check.sh), `example` is [`example/check.sh`](../example/check.sh); on Windows they end with `.ps1`. Clicks and keys were made inside the app, not by a hand |
 | **Test** | an automated test. Where the native side takes part, it is played by the test |
 | **Gap** | not proven, or not done |
 
@@ -70,7 +73,7 @@ saved. **Nothing else was looked at, and nobody has gone through the lines below
 | R7.2 | App | `check`: two loaded portlets take a new look, also the hidden one. Gap: the choice is not kept after the app ends |
 | R9.1 | Test | `fault_guard_test`. Not tried in the app |
 | R10.1 | App | `check`: a newer one of a stranger does not start. Tried once by hand: the example leaves out a portlet that was changed after signing. Test: `signature_test`, `trust_test`. Gap: a person cannot add a key |
-| R11.1 | Gap | only macOS with Apple silicon. Giving the app to other people was not tried: app and portlets are signed ad hoc, without a certificate of Apple. A notarized app needs the hardened runtime, and then probably the entitlement `com.apple.security.cs.disable-library-validation` to load portlets; the example has neither. Whether macOS loads a portlet that was downloaded is open too |
+| R11.1 | Gap | macOS with Apple silicon, Linux on x64 with X11, and Windows on x64. Not tried: on Linux Wayland, arm64 and a real window manager; on Windows a real mouse and keyboard, a change of the scale, a second screen; the limits of [Linux](../packages/portdeck_api/linux/README.md#limits) and [Windows](../packages/portdeck_api/windows/README.md#limits) name the rest. Giving the app to other people was not tried: app and portlets are signed ad hoc, without a certificate of Apple. A notarized app needs the hardened runtime, and then probably the entitlement `com.apple.security.cs.disable-library-validation` to load portlets; the example has neither. Whether macOS loads a portlet that was downloaded is open too |
 | R12.1 | Test | `orders_test` and `machines_test`: each runs in the test portal without the other |
 | R12.2 | App | `example` |
 | R12.3 | Test | `manifest_test`: a portlet that is too new is named. Gap: there is only one version of the API, so an older portlet in a newer portal cannot be shown yet |

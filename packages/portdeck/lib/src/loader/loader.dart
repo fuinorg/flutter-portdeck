@@ -73,7 +73,7 @@ class Portlets {
     String? flutterVersion = FlutterVersion.version,
     bool release = kReleaseMode,
   }) {
-    final side = native ?? MacPortlets();
+    final side = native ?? LoadedPortlets();
     final tell = log ?? debugPrint;
     final skipped = SkippedVersions(File('${data.path}/portal/skipped_versions.json'), log: tell);
     final found = findPortlets(

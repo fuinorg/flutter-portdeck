@@ -7,6 +7,9 @@ import 'package:portdeck/portdeck.dart';
 import 'package:portdeck/src/trust/trust.dart';
 import 'package:portdeck_api/portdeck_api.dart';
 
+/// A path with the separators of macOS and Linux, also on Windows.
+String plain(String path) => Platform.isWindows ? path.replaceAll(r'\', '/') : path;
+
 /// Writes a built portlet as the build does: `<root>/<id>/<version>/`.
 Directory writePortlet(
   Directory root,
@@ -62,7 +65,7 @@ class FakeNative implements NativePortlets {
 
   @override
   Future<void> load({required String id, required String folder, required String library, required String data}) async {
-    calls.add('load $id ${folder.split('/').last}');
+    calls.add('load $id ${plain(folder).split('/').last}');
     this.data[id] = data;
     if (failure case final why?) throw NativeFailure(why);
     if (answers) tell(id, const ReadyMessage().encode());

@@ -1,0 +1,2 @@
+# The same on every system: bash reads no script with the line ends of Windows, and tests compare whole files.
+* text=auto eol=lf

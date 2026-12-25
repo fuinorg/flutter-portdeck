@@ -20,6 +20,11 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
 
+# The other packages name the one from pub.dev.
+dependency_overrides:
+  portdeck_api:
+    path: ../../packages/portdeck_api
+
 flutter:
   # The icons of the portal come from the font this adds.
   uses-material-design: true

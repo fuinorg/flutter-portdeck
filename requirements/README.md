@@ -2,7 +2,7 @@
 
 ![Sketch of the window with its areas: menu, toolbar, page, status line, notifications and the question before leaving](desktop.png)
 
-**Status: draft.** A first version for macOS is built; [what it is proven to do](first-version.md).
+**Status: draft.** A first version for macOS, Linux and Windows is built; [what it is proven to do](first-version.md).
 
 A requirement says what must be true, never how it is done. How it is done stands beside it in a file ending in `_design.md`.
 

@@ -13,15 +13,25 @@ Future<void> main() async {
   }
 }
 
+/// The folder of the app itself: on macOS a bundle with the program deep inside.
+final appFolder = Platform.isMacOS
+    ? File(Platform.resolvedExecutable).parent.parent.parent
+    : File(Platform.resolvedExecutable).parent;
+
 /// The folder with `portal.json`, `portlets` and `keys`: that in which the app lies. PORTDECK_HOME names another one.
-final home = Directory(
-  Platform.environment['PORTDECK_HOME'] ?? File(Platform.resolvedExecutable).parent.parent.parent.parent.path,
-);
+final home = Directory(Platform.environment['PORTDECK_HOME'] ?? appFolder.parent.path);
+
+/// Where apps keep their data.
+String get _dataOfApps {
+  if (Platform.isWindows) return Platform.environment['LOCALAPPDATA']!;
+  final person = Platform.environment['HOME'];
+  if (Platform.isMacOS) return '$person/Library/Application Support';
+  final named = Platform.environment['XDG_DATA_HOME'] ?? '';
+  return named.isEmpty ? '$person/.local/share' : named;
+}
 
 /// Where the app keeps its data. PORTDECK_DATA names another folder.
-Directory dataOf(AppDefinition app) => Directory(
-  Platform.environment['PORTDECK_DATA'] ?? '${Platform.environment['HOME']}/Library/Application Support/${app.id}',
-);
+Directory dataOf(AppDefinition app) => Directory(Platform.environment['PORTDECK_DATA'] ?? '$_dataOfApps/${app.id}');
 
 Checked<AppDefinition> readDefinition(Directory home) {
   final file = File('${home.path}/portal.json');

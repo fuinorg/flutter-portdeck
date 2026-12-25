@@ -1,7 +1,9 @@
 name: portdeck
-description: The portal, a frame that shows independent portlets in one window. For host apps.
+description: A portal for Flutter desktop apps. It loads independently built and signed portlets while the app runs and shows them in one window.
 version: 0.1.0
-publish_to: none
+repository: https://github.com/fuinorg/flutter-portdeck/tree/main/packages/portdeck
+issue_tracker: https://github.com/fuinorg/flutter-portdeck/issues
+topics: [desktop, plugin, portal, modular]
 
 environment:
   sdk: ^3.13.0
@@ -12,8 +14,7 @@ dependencies:
     sdk: flutter
   flutter_markdown_plus: ^1.1.0
   markdown: ^7.4.0
-  portdeck_api:
-    path: ../portdeck_api
+  portdeck_api: ^0.1.0
   pub_semver: ^2.2.1
 
 dev_dependencies:
@@ -27,5 +28,9 @@ flutter:
   uses-material-design: true
   plugin:
     platforms:
+      linux:
+        pluginClass: PortdeckPlugin
       macos:
+        pluginClass: PortdeckPlugin
+      windows:
         pluginClass: PortdeckPlugin

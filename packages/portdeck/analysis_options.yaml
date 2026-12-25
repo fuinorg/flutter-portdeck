@@ -9,3 +9,5 @@ analyzer:
     - check/greeting/**
     - check/probe/**
     - check/work/**
+    - linux/**
+    - windows/**

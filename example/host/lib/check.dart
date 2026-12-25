@@ -12,7 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:portdeck/portdeck.dart';
 import 'package:portdeck_api/portdeck_api.dart';
 
-import 'main.dart' show dataOf, home, readDefinition;
+import 'main.dart' show appFolder, dataOf, home, readDefinition;
 
 const _orders = 'org.example.orders', _machines = 'org.example.machines';
 
@@ -133,14 +133,15 @@ Future<void> _first() async {
     () => _item('Inbox') != null && _core.menu.countOf(_item('Inbox')!) == '1',
   );
 
-  const assets = 'App.framework/Resources/flutter_assets';
-  final contents = File(Platform.resolvedExecutable).parent.parent.path;
+  final (ofApp, ofPortlet) = Platform.isMacOS
+      ? ('Contents/Frameworks/App.framework/Resources/flutter_assets', 'App.framework/Resources/flutter_assets')
+      : ('data/flutter_assets', 'flutter_assets');
   await _expect('the app and both portlets have the font of the icons', () {
-    return _hasIcons('$contents/Frameworks/$assets') &&
-        [_orders, _machines].every((each) => _hasIcons('${_portlet(each).installed.folder.path}/$assets'));
+    return _hasIcons('${appFolder.path}/$ofApp') &&
+        [_orders, _machines].every((each) => _hasIcons('${_portlet(each).installed.folder.path}/$ofPortlet'));
   });
   final shown = await const MethodChannel('check/input').invokeListMethod<String>('app');
-  await _expect('window and Dock show the name and the icon of portal.json: $shown', () {
+  await _expect('window and Dock or taskbar show the name and the icon of portal.json: $shown', () {
     return shown!.first == _core.app.name && _near(shown.last, 0xffb74d);
   });
   await _press(_settings);

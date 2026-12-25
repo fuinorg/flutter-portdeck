@@ -20,6 +20,11 @@ dev_dependencies:
   portdeck_test_portal:
     path: ../../test_portal
 
+# The other packages name the one from pub.dev.
+dependency_overrides:
+  portdeck_api:
+    path: ../../packages/portdeck_api
+
 flutter:
   uses-material-design: true
   assets:

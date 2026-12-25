@@ -1,10 +1,12 @@
 #!/bin/bash
-# Builds the example: both portlets, each on its own, and the app. Needs a Mac with Apple silicon and Xcode; Flutter comes from
-# fvm. The first time it also makes a key to sign the portlets with, outside of the repository.
+# Builds the example: both portlets, each on its own, and the app. Needs a Mac with Apple silicon and Xcode, or Linux
+# with what Flutter needs to build there; Flutter comes from fvm. The first time it also makes a key to sign the
+# portlets with, outside of the repository.
 # usage: bash example/build.sh [orders|machines|host]...     all three if none is named
 set -euo pipefail
 cd "$(dirname "$0")"; here=$PWD; to=${PORTDECK_BUILD:-$here/build/app}
-key=${PORTDECK_KEY:-$HOME/Library/Application Support/portdeck/example.key}
+. ../tool/system.sh
+key=${PORTDECK_KEY:-$data_home/portdeck/example.key}
 [ $# -gt 0 ] || set -- orders machines host
 mkdir -p "$to/portlets" "$to/keys"
 
@@ -17,9 +19,9 @@ portlet() { # name
 }
 host() {
   cp host/portal.json host/icon.png "$to/"
-  (cd host && fvm dart run portdeck:check "$to/portal.json" && fvm flutter build macos --release)
-  rm -rf "$to/Workshop.app"
-  ditto host/build/macos/Build/Products/Release/portdeck_example_host.app "$to/Workshop.app"
+  (cd host && fvm dart run portdeck:check "$to/portal.json" && fvm flutter build $system --release)
+  rm -rf "$to/Workshop$app_suffix"
+  copy "$(built host Release portdeck_example_host)" "$to/Workshop$app_suffix"
 }
 jobs=()
 for each in "$@"; do
