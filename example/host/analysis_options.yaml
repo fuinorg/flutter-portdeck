@@ -5,4 +5,5 @@ formatter:
 analyzer:
   exclude:
     - build/**
+    - linux/**
     - macos/**

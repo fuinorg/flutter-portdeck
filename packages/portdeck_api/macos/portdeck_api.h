@@ -19,8 +19,9 @@ typedef struct {
   // Starts the portlet in `folder`, without a view. `data_folder` is where it may keep its own data; it can be NULL.
   // NULL if it cannot start; a message `failed` with the reason comes first.
   PortdeckPortlet* (*create)(const char* folder, const char* data_folder, PortdeckMessage on_message, void* context);
-  // Opens a view of the kind `page`, `settings` or `help` in `parent`, an NSView*, and returns its number. `address` can be
-  // NULL. 0 if a view is open already, since a portlet has one at a time. After its first picture comes the message `drawn`.
+  // Opens a view of the kind `page`, `settings` or `help` in `parent`, and returns its number. `parent` is an NSView* on macOS
+  // and a GtkContainer* on Linux. `address` can be NULL. 0 if a view is open already, since a portlet has one at a time. After
+  // its first picture comes the message `drawn`.
   int32_t (*open_view)(PortdeckPortlet* portlet, const char* kind, const char* address, void* parent);
   void (*resize_view)(PortdeckPortlet* portlet, int32_t view, int32_t width, int32_t height);
   // The portlet goes on without a view, and another one can be opened.

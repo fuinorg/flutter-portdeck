@@ -1,12 +1,14 @@
 #!/bin/bash
 # Builds three small portlets as teams would, and an app with the portal, and checks that the app finds, picks and loads them.
-# Needs Apple silicon, Xcode and a screen; a window shows for some seconds. Flutter comes from fvm. Ends with 1 on a fault.
+# Needs what Flutter needs to build for macOS or Linux, rsync and a screen; a window shows for some seconds.
+# Flutter comes from fvm. Ends with 1 on a fault.
 # usage: bash check/check.sh         build and check
 #        bash check/check.sh keys    build and check the keyboard alone
 #        bash check/check.sh play    build, then leave the app open to try by hand; `play again` and `keys again` do not build
 set -euo pipefail
 cd "$(dirname "$0")"; here=$PWD; W=$here/work; H=$W/home
-app=$W/host/build/macos/Build/Products/Release/portdeck_example_host.app/Contents/MacOS/portdeck_example_host
+. ../../../tool/system.sh
+app=$(program "$(built "$W/host" Release portdeck_example_host)" portdeck_example_host)
 fill() { # from to words...: copies text files and replaces the words in capitals
   local from=$1 to=$2; shift 2; mkdir -p "$to/lib"
   for file in $(cd "$from" && find . -type f); do sed "$@" "$from/$file" > "$to/$file"; done
@@ -21,10 +23,10 @@ host() { # the example host with the check in place of its own code
   rsync -a --delete --exclude build --exclude .dart_tool --exclude ephemeral --exclude lib --exclude pubspec.lock ../../../example/host/ "$W/host/"
   sed 's#\.\./\.\./packages/#../../../../#' ../../../example/host/pubspec.yaml > "$W/host/pubspec.yaml"
   printf '\ndependency_overrides:\n  portdeck_api:\n    path: ../../../../portdeck_api\n' >> "$W/host/pubspec.yaml"
-  cp host.dart "$W/host/lib/main.dart"; cp AppDelegate.swift "$W/host/macos/Runner/"
-  (cd "$W/host" && fvm flutter build macos --release)
+  cp host.dart "$W/host/lib/main.dart"; add_input "$W/host"
+  (cd "$W/host" && fvm flutter build $system --release)
 }
-run() { PORTDECK_HOME=$H PORTDECK_CHECK=$1 "$app" >/dev/null 2>&1; }
+run() { checked env PORTDECK_HOME="$H" PORTDECK_CHECK="$1" "$app" >/dev/null 2>&1; }
 
 if [ "${2:-}" != again ]; then
   rm -rf "$H"; mkdir -p "$H/portlets"
@@ -38,13 +40,13 @@ if [ "${2:-}" != again ]; then
   mkdir -p "$H/portlets/org.example.two/2.0.0" "$H/portlets/org.example.broken/1.0.0"
   sed -e 's/"1.0.0"/"2.0.0"/' -e 's/"flutter": "[^"]*"/"flutter": "1.0.0"/' "$H/portlets/org.example.two/1.0.0/portlet.json" > "$H/portlets/org.example.two/2.0.0/portlet.json"
   sed -e 's/example\.two/example.broken/' -e 's/two:all/broken:all/' -e 's/"address": "two"/"address": "broken"/' "$H/portlets/org.example.two/1.0.0/portlet.json" > "$H/portlets/org.example.broken/1.0.0/portlet.json"
-  for each in two/2.0.0 broken/1.0.0; do echo none > "$H/portlets/org.example.$each/module.dylib"; done
+  for each in two/2.0.0 broken/1.0.0; do echo none > "$H/portlets/org.example.$each/$library"; done
   # An update for later, and one of a stranger.
   mkdir -p "$W/later"; rm -rf "$W/later/3.0.0"
-  ditto "$H/portlets/org.example.one/2.0.0" "$W/later/3.0.0"
-  sed -i '' 's/"version": "2.0.0"/"version": "3.0.0"/' "$W/later/3.0.0/portlet.json"
-  ditto "$H/portlets/org.example.one/2.0.0" "$H/portlets/org.example.one/9.0.0"
-  sed -i '' 's/"version": "2.0.0"/"version": "9.0.0"/' "$H/portlets/org.example.one/9.0.0/portlet.json"
+  copy "$H/portlets/org.example.one/2.0.0" "$W/later/3.0.0"
+  edit 's/"version": "2.0.0"/"version": "3.0.0"/' "$W/later/3.0.0/portlet.json"
+  copy "$H/portlets/org.example.one/2.0.0" "$H/portlets/org.example.one/9.0.0"
+  edit 's/"version": "2.0.0"/"version": "9.0.0"/' "$H/portlets/org.example.one/9.0.0/portlet.json"
   # The keys are made anew each time; the private ones never lie in the repository and are gone right after.
   secret=$(mktemp -d); trap 'rm -rf "$secret"' EXIT; mkdir -p "$H/keys"
   for who in maker stranger; do (cd "$W/one_1.0.0" && fvm dart run portdeck_api:key "$secret/$who" >/dev/null); done
@@ -64,7 +66,7 @@ if [ "${1:-}" = keys ]; then
 fi
 run first; run keys; run back
 # An update: a new folder beside the others.
-ditto "$W/later/3.0.0" "$H/portlets/org.example.one/3.0.0"
+copy "$W/later/3.0.0" "$H/portlets/org.example.one/3.0.0"
 run update
 rm -rf "$H/portlets/org.example.one/3.0.0"
 cat "$H/log"

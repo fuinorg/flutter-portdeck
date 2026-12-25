@@ -3,6 +3,7 @@ library;
 
 import 'dart:io';
 
+import 'linux.dart';
 import 'macos.dart';
 
 /// Why a build ends, in words, and with which exit code.
@@ -33,6 +34,7 @@ abstract class BuildTarget {
 
   /// The one this computer is, or a stop that says so.
   factory BuildTarget.here() => switch (Platform.operatingSystem) {
+    'linux' => LinuxTarget(),
     'macos' => const MacTarget(),
     final other => throw BuildStop('Fault: a portlet cannot be built on $other yet'),
   };
@@ -56,8 +58,8 @@ abstract class BuildTarget {
   Future<void> finish(Directory folder, List<String> files) async {}
 }
 
-/// Runs a [program] of the build; [missing] says how to get it.
-Future<void> runForBuild(
+/// Runs a [program] of the build and answers with what it printed; [missing] says how to get it.
+Future<String> runForBuild(
   String program,
   List<String> arguments, {
   String? missing,
@@ -72,4 +74,5 @@ Future<void> runForBuild(
   if (result.exitCode != 0) {
     throw BuildStop('${result.stdout}${result.stderr}\nFault: "$program ${arguments.firstOrNull ?? ''}" failed');
   }
+  return '${result.stdout}';
 }

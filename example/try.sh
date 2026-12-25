@@ -3,9 +3,10 @@
 # usage: bash example/try.sh orders|machines
 set -euo pipefail
 cd "$(dirname "$0")"; name=${1:-}
+. ../tool/system.sh
 case $name in orders) start=startOrders ;; machines) start=startMachines ;; *) echo "usage: bash example/try.sh orders|machines" >&2; exit 2 ;; esac
 app=build/try/$name
-[ -d "$app/macos" ] || fvm flutter create --platforms=macos --org org.example --project-name "try_$name" "$app" >/dev/null
+[ -d "$app/$system" ] || fvm flutter create --platforms=$system --org org.example --project-name "try_$name" "$app" >/dev/null
 rm -rf "$app/test"
 cat > "$app/pubspec.yaml" <<YAML
 name: try_$name
@@ -36,5 +37,5 @@ Future<void> main() async {
 }
 DART
 cd "$app"
-fvm flutter build macos --debug
-open -n "build/macos/Build/Products/Debug/try_$name.app"
+fvm flutter build $system --debug
+launch "$(built "$PWD" Debug "try_$name")" "try_$name"
