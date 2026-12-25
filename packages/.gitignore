@@ -1,6 +1,3 @@
-.dart_tool/
-build/
-.flutter-plugins-dependencies
 # A package does not pin the versions of its users.
 pubspec.lock
 # Written by Flutter beside the native code; it holds paths of this computer.

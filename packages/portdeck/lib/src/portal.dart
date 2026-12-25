@@ -9,6 +9,7 @@ import 'events/events.dart';
 import 'loader/loader.dart';
 import 'menu/menu_view.dart';
 import 'menu/portal_menu.dart';
+import 'navigation/alerts.dart';
 import 'navigation/browsing.dart';
 import 'navigation/history_buttons.dart';
 import 'navigation/leaving.dart';
@@ -75,6 +76,7 @@ class PortalCore {
       lastPage: data == null ? null : File('${data.path}/portal/last_page'),
     );
     Browsing(portlets, pages, navigator, log: log ?? debugPrint);
+    Alerts(portlets, navigation, log: log ?? debugPrint);
     menu = PortalMenu(app, portlets, pages, navigation, log: log ?? debugPrint);
     portlets.startWithApp();
   }

@@ -1,2 +1,23 @@
-# fvm
-.fvm/
+# Dot files and directories are not checked in. What is needed is listed below, so an IDE, a tool or a local `.AGENTS.md` adds
+# nothing by itself.
+.*
+!.gitignore
+!.gitattributes
+!.gitkeep
+!.agents
+!.claude
+.claude/*
+!.claude/skills
+!.editorconfig
+!.git-blame-ignore-revs
+!.github
+# The version of Flutter all builds use.
+!.fvmrc
+# Flutter: written by `flutter create` and read by the tooling.
+!.metadata
+
+*.log
+*.iml
+
+# What Flutter and Dart build.
+build/

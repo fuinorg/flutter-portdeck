@@ -97,6 +97,12 @@ class Session extends ChangeNotifier {
         }
       case BrowseMessage(:final url):
         note('the portal would ask the person whether to open $url in the browser');
+      case AlertMessage(:final title, :final address):
+        note(
+          kinds.contains(address.kind)
+              ? 'the operating system would show "$title"; a press would lead to $address'
+              : 'refused: "$address" is not an address of this portlet',
+        );
       case PlaceMessage(title: final now, :final address):
         title = now;
         if (!kinds.contains(address.kind)) {

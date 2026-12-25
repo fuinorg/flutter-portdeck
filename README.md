@@ -4,21 +4,23 @@ Portdeck is a Flutter app frame that shows independent parts, called *portlets*,
 desktop. Each portlet is built, signed and updated on its own; the app takes those it trusts and gives them one menu, one look, one
 list of notifications and links between them.
 
-**Status:** a first version for macOS on Apple silicon, Linux on x64 with X11, and Windows on x64. A person has used it on macOS
-only; on the others an app that clicks and types by itself has checked it. It depends on internal parts of Flutter, so it holds for
-the version in [`.fvmrc`](.fvmrc); see what it depends on and its limits on
-[macOS](packages/portdeck_api/macos/README.md#what-it-depends-on-in-flutter),
-[Linux](packages/portdeck_api/linux/README.md#what-it-depends-on-in-flutter) and
-[Windows](packages/portdeck_api/windows/README.md#what-it-depends-on-in-flutter).
+![One window: the portal draws the frame and the menu, a portlet draws the page](doc/desktop.svg)
+
+<img src="doc/crazy-chicken.svg" width="350" alt="Crazy chicken - just hatched">
+
+> **Crazy chicken - just hatched.** Interfaces, formats and even the purpose may change any day. Use it only to try
+> ideas, never to build on.
 
 | Folder | Content |
 |---|---|
-| [`example/`](example/README.md) | an app with two portlets. **Start here** |
-| [`packages/portdeck_api`](packages/portdeck_api) | for portlets: the messages, the description `portlet.json`, and the commands `check`, `build`, `key` and `sign` |
-| [`packages/portdeck`](packages/portdeck) | for apps: the portal and the inbox |
-| [`test_portal/`](test_portal) | runs one portlet alone |
-| [`requirements/`](requirements/README.md) | what Portdeck must do, its design, and [what the first version is proven to do](requirements/first-version.md) |
-| [`poc/`](poc/README.md) | the prototype it began with |
+| [example/](example/README.md) | an app with two portlets. **Start here** |
+| [packages/portdeck_api](packages/portdeck_api) | for portlets: the messages, the description `portlet.json`, and the commands `check`, `build`, `key` and `sign` |
+| [packages/portdeck](packages/portdeck) | for apps: the portal and the inbox |
+| [test_portal/](test_portal) | runs one portlet alone |
+| [doc/](doc/README.md) | how to make an app or a portlet, how it works inside, the decisions, and [what is proven](doc/proven.md) |
+
+If an AI agent builds your app or portlet, copy the skills [portdeck-app](.agents/skills/portdeck-app/SKILL.md) and
+[portdeck-portlet](.agents/skills/portdeck-portlet/SKILL.md) into your repository.
 
 ## License
 

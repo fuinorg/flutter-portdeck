@@ -124,6 +124,7 @@ class Portlets {
     final portlets = Portlets._(app, side, all, leftOut, inside, found.older, found.newest, skipped);
     side.heard = inside.heard = (id, json) => portlets[id]?.heard(json);
     side.keyboardMoved = (id) => portlets.keyboardMoved?.call(id);
+    side.alertPressed = (name) => portlets.alertPressed?.call(name);
     for (final each in leftOut) {
       tell('left out $each');
     }
@@ -152,6 +153,9 @@ class Portlets {
   /// Gets the `id` of the portlet that has the keyboard now, or null for the portal.
   void Function(String? id)? keyboardMoved;
 
+  /// Gets the name of a notification of the operating system the person pressed.
+  void Function(String name)? alertPressed;
+
   /// Starts those that want to run with the app. Whoever wants to hear what they say at once has to listen before.
   void startWithApp() {
     for (final each in all) {
@@ -163,7 +167,14 @@ class Portlets {
   Future<void> browse(Uri url) => _side.browse(url);
 
   /// Shows outside of the window who the app is: see [NativePortlets.showApp].
-  Future<void> showApp({required String name, String? icon}) => _side.showApp(name: name, icon: icon);
+  Future<void> showApp({required String name, String? icon}) => _side.showApp(id: _app.id, name: name, icon: icon);
+
+  /// Shows a notification of the operating system: see [NativePortlets.alert].
+  Future<void> alert({required String name, required String title, required String text}) =>
+      _side.alert(name: name, title: title, text: text);
+
+  /// Takes it away.
+  Future<void> endAlert(String name) => _side.endAlert(name);
 
   Portlet? operator [](String id) => all.where((each) => each.id == id).firstOrNull;
 

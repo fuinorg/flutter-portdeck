@@ -39,12 +39,15 @@ void main() {
 
   testWidgets('the window gets the name, and the Dock the icon beside portal.json', (tester) async {
     await open(tester, icon: 'pictures/icon.png');
-    expect(plain(calls.single), 'showApp {name: The app, icon: ${plain(root.path)}/pictures/icon.png}');
+    expect(
+      plain(calls.single),
+      'showApp {id: org.example.app, name: The app, icon: ${plain(root.path)}/pictures/icon.png}',
+    );
   });
 
   testWidgets('an app without an icon keeps the one it was built with', (tester) async {
     await open(tester);
-    expect(calls, ['showApp {name: The app, icon: null}']);
+    expect(calls, ['showApp {id: org.example.app, name: The app, icon: null}']);
   });
 
   testWidgets('an icon that cannot be used is logged, and the app starts', (tester) async {

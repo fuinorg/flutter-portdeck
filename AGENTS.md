@@ -53,6 +53,8 @@ Load the skill from `.agents/skills/` before you start, not after.
 | start on a reported bug | `fuin-bugfixing` |
 | change code of any kind | `fuin-code` |
 | change Java code or a `pom.xml` | `fuin-java` |
+| change Dart code or a `pubspec.yaml` | `fuin-dart` |
+| change or test a Flutter app, widget or plugin | `fuin-flutter` |
 | change a workflow in `.github/`, or look into a failed run | `fuin-github-actions` |
 | write, run or judge a test | `fuin-testing` |
 | commit, amend, rebase or push | `fuin-commits` |
@@ -70,8 +72,12 @@ Load the skill from `.agents/skills/` before you start, not after.
 - **A change to the native side of one system is made on the others too, or its README names the difference.**
 - **`portdeck_api.h` exists twice**, in `packages/portdeck_api/macos/` and in
   `packages/portdeck/macos/portdeck/Sources/portdeck/`. Both are the same, and a change of the interface raises its version.
-- **What Portdeck must do is in `requirements/`**, and what is proven in `requirements/first-version.md`. A change that proves or
-  breaks something there changes that line in the same commit.
+- **What Portdeck does is in `doc/`**, and what of it is proven in `doc/proven.md`. A change of behavior changes its page in the same
+  commit, and one that proves or breaks something changes that line. What is planned is an issue on GitHub, not a
+  page; `doc/desktop.svg` alone shows some of it, with a dashed outline.
+- **The skills `portdeck-app` and `portdeck-portlet` are for whoever builds with Portdeck**, also in other repositories, so all their
+  links are whole addresses. A change that makes a sentence in them wrong changes it in the same commit. Load them here before you
+  change `example/`.
 - **The three packages for pub.dev have one version**: `packages/portdeck_api`, `packages/portdeck` and `test_portal`. A release
   raises it in each `pubspec.yaml` and in the two dependencies on `portdeck_api`, and names what is new in each `CHANGELOG.md`;
   `tool/release.sh` checks that. The tag `v<version>` on `main` then publishes them after a

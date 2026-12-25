@@ -4,6 +4,8 @@
 #include <gtk/gtk.h>
 #include <cstring>
 #include <initializer_list>
+#include <map>
+#include <string>
 #include "my_application.h"
 
 static GtkWidget* window = nullptr;
@@ -101,6 +103,54 @@ static gchar* middle() {
   return g_strdup_printf("#%02x%02x%02x", at[0], at[1], at[2]);
 }
 
+// ---- The desktop's part of notifications. The check has a bus of its own, so nothing reaches the person.
+
+static GDBusConnection* bus = nullptr;
+static std::map<guint32, std::string> alerts;  // what is shown
+static guint32 last_alert = 0;
+
+static void say(const char* signal, GVariant* with) {
+  g_dbus_connection_emit_signal(bus, nullptr, "/org/freedesktop/Notifications", "org.freedesktop.Notifications", signal, with,
+                                nullptr);
+}
+
+static void asked(GDBusConnection*, const char*, const char*, const char*, const char* method, GVariant* with,
+                  GDBusMethodInvocation* invocation, gpointer) {
+  guint32 id;
+  if (strcmp(method, "CloseNotification") == 0) {
+    g_variant_get(with, "(u)", &id);
+    if (alerts.erase(id) > 0) say("NotificationClosed", g_variant_new("(uu)", id, 3));
+    return g_dbus_method_invocation_return_value(invocation, nullptr);
+  }
+  const char *title, *text;
+  g_variant_get_child(with, 1, "u", &id);
+  g_variant_get_child(with, 3, "&s", &title);
+  g_variant_get_child(with, 4, "&s", &text);
+  if (id == 0) id = ++last_alert;
+  // As a desktop does, which reads the text as markup.
+  g_autofree gchar* plain = nullptr;
+  if (!pango_parse_markup(text, -1, 0, nullptr, &plain, nullptr, nullptr)) plain = g_strdup("no markup");
+  alerts[id] = std::string(title) + ": " + plain;
+  g_dbus_method_invocation_return_value(invocation, g_variant_new("(u)", id));
+}
+
+static void own_desktop() {
+  bus = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr);
+  if (bus == nullptr) return;
+  static GDBusNodeInfo* node = g_dbus_node_info_new_for_xml(
+      "<node><interface name='org.freedesktop.Notifications'>"
+      "<method name='Notify'><arg type='s' direction='in'/><arg type='u' direction='in'/><arg type='s' direction='in'/>"
+      "<arg type='s' direction='in'/><arg type='s' direction='in'/><arg type='as' direction='in'/>"
+      "<arg type='a{sv}' direction='in'/><arg type='i' direction='in'/><arg type='u' direction='out'/></method>"
+      "<method name='CloseNotification'><arg type='u' direction='in'/></method></interface></node>",
+      nullptr);
+  static const GDBusInterfaceVTable table = {asked, nullptr, nullptr, {}};
+  g_dbus_connection_register_object(bus, "/org/freedesktop/Notifications", node->interfaces[0], &table, nullptr, nullptr,
+                                    nullptr);
+  g_bus_own_name_on_connection(bus, "org.freedesktop.Notifications", G_BUS_NAME_OWNER_FLAGS_DO_NOT_QUEUE, nullptr, nullptr,
+                               nullptr, nullptr);
+}
+
 static void called(FlMethodChannel*, FlMethodCall* call, gpointer) {
   const gchar* method = fl_method_call_get_name(call);
   FlValue* args = fl_method_call_get_args(call);
@@ -111,6 +161,11 @@ static void called(FlMethodChannel*, FlMethodCall* call, gpointer) {
     g_autofree gchar* color = middle();
     fl_value_append_take(result, fl_value_new_string(gtk_window_get_title(GTK_WINDOW(window))));
     fl_value_append_take(result, fl_value_new_string(color));
+  } else if (strcmp(method, "alerts") == 0) {
+    result = fl_value_new_list();
+    for (auto& [id, words] : alerts) fl_value_append_take(result, fl_value_new_string(words.c_str()));
+  } else if (strcmp(method, "pressAlert") == 0) {
+    if (!alerts.empty()) say("ActionInvoked", g_variant_new("(us)", alerts.rbegin()->first, "default"));
   } else if (strcmp(method, "quit") == 0) {
     // What the window gets when the person ends the app from the desktop.
     GdkEvent* event = gdk_event_new(GDK_DELETE);
@@ -144,6 +199,7 @@ static void started(GtkApplication* app, gpointer) {
   FlMethodChannel* channel = fl_method_channel_new(fl_engine_get_binary_messenger(fl_view_get_engine(FL_VIEW(view))),
                                                    "check/input", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(channel, called, nullptr, nullptr);
+  if (g_getenv("PORTDECK_CHECK") != nullptr) own_desktop();
 }
 
 int main(int argc, char** argv) {

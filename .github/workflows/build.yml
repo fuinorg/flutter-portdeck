@@ -53,7 +53,7 @@ jobs:
         if: matrix.system == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev rsync xvfb
+          sudo apt-get install -y clang cmake dbus-daemon ninja-build pkg-config libgtk-3-dev rsync xvfb
       - name: Format, analysis and tests
         run: bash tool/test.sh
       # These build real portlets and load them into an app that clicks and types by itself.

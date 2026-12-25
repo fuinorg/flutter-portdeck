@@ -27,7 +27,17 @@ abstract class NativePortlets {
   Future<void> browse(Uri url);
 
   /// Gives the window the [name] of the app, and the Dock its [icon], a picture file. Null leaves the one the app was built with.
-  Future<void> showApp({required String name, String? icon});
+  /// Windows tells apps apart by the [id] when they show notifications.
+  Future<void> showApp({required String id, required String name, String? icon});
+
+  /// Shows a notification of the operating system in place of the one with the same [name]. They are gone when the app ends.
+  Future<void> alert({required String name, required String title, required String text});
+
+  /// Takes it away, if it is still there.
+  Future<void> endAlert(String name);
+
+  /// To be set once: gets the name of a notification the person pressed. The app is in front then.
+  set alertPressed(void Function(String name) pressed);
 
   /// To be set once: gets each message of a portlet as JSON.
   set heard(void Function(String id, String json) heard);
@@ -57,18 +67,24 @@ class LoadedPortlets implements NativePortlets {
           _heard?.call(arguments['id'] as String, arguments['json'] as String);
         case 'keyboard':
           _keyboardMoved?.call(arguments['id'] as String?);
+        case 'alertPressed':
+          _alertPressed?.call(arguments['name'] as String);
       }
     });
   }
 
   void Function(String id, String json)? _heard;
   void Function(String? id)? _keyboardMoved;
+  void Function(String name)? _alertPressed;
 
   @override
   set heard(void Function(String id, String json) heard) => _heard = heard;
 
   @override
   set keyboardMoved(void Function(String? id) moved) => _keyboardMoved = moved;
+
+  @override
+  set alertPressed(void Function(String name) pressed) => _alertPressed = pressed;
 
   Future<T?> _call<T>(String method, Map<String, Object?> arguments) async {
     try {
@@ -114,5 +130,13 @@ class LoadedPortlets implements NativePortlets {
   Future<void> browse(Uri url) => _call('browse', {'url': '$url'});
 
   @override
-  Future<void> showApp({required String name, String? icon}) => _call('showApp', {'name': name, 'icon': icon});
+  Future<void> showApp({required String id, required String name, String? icon}) =>
+      _call('showApp', {'id': id, 'name': name, 'icon': icon});
+
+  @override
+  Future<void> alert({required String name, required String title, required String text}) =>
+      _call('alert', {'name': name, 'title': title, 'text': text});
+
+  @override
+  Future<void> endAlert(String name) => _call('endAlert', {'name': name});
 }

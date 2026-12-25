@@ -2,7 +2,7 @@
 
 | File | Content |
 |---|---|
-| [`../macos/portdeck_api.h`](../macos/portdeck_api.h) | the C interface between portal and portlet, the same on every system |
+| [../macos/portdeck_api.h](../macos/portdeck_api.h) | the C interface between portal and portlet, the same on every system |
 | `portlet_shell.cc` | the portlet's side of it; `dart run portdeck_api:build` compiles it for each portlet |
 | `check/check.sh` | builds a probe portlet twice, loads both into a small app and checks what they answer |
 
@@ -39,6 +39,8 @@ Run `check/check.sh` and `packages/portdeck/check/check.sh` whenever Flutter is 
 
 ## Limits
 
+- **Notifications need a service on the desktop** that speaks `org.freedesktop.Notifications`, as GNOME and KDE have. Without one
+  the log says so. Tried with a stand-in for the service, not on a real desktop.
 - **Tried on X11 alone**, on x64, on a screen in memory without a window manager. Not tried: Wayland, arm64, and a real window
   manager, so minimizing and losing the focus were checked with events the check makes itself.
 - **On Wayland the window probably keeps its icon** when the app sets another one while it runs: the desktop takes it from the

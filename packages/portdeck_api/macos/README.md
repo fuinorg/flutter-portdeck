@@ -51,6 +51,8 @@ The portal depends on more of it, all in `PortdeckPlugin.mm`. Run `packages/port
 
 ## Limits
 
+- **macOS asks the person once** whether the app may show notifications, at the first one. Until they answer, none is shown. An
+  app that is not in a bundle shows none.
 - **Apple silicon only**, and without a certificate of Apple. `codesign` signs for macOS; that says nothing about the maker.
 - **One view at a time.** Close it before the next one; the portlet goes on in between.
 - **Plugins with native code do not work.** Nobody compiles and registers them. The build hints at each. It is possible: tried

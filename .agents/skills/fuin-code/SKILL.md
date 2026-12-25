@@ -27,6 +27,8 @@ description: General rules for code in any language - scope of a change, comment
 - **A command is run with a list of arguments**, never put together as a string for a shell.
 - **A download is checked against the digest its source names before it is used**, has a time limit and a bounded number
   of attempts, and never passes credentials on to another host.
+- **A file another program reads is written beside its target and then moved over it in one step**, in Java with
+  `ATOMIC_MOVE`, so nobody reads half of it.
 
 ## Secrets
 

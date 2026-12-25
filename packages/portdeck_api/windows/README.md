@@ -2,7 +2,7 @@
 
 | File | Content |
 |---|---|
-| [`../macos/portdeck_api.h`](../macos/portdeck_api.h) | the C interface between portal and portlet, the same as on macOS; `parent` is an `HWND` here |
+| [../macos/portdeck_api.h](../macos/portdeck_api.h) | the C interface between portal and portlet, the same as on macOS; `parent` is an `HWND` here |
 | `portlet_shell.cc` | the portlet's side of it; `dart run portdeck_api:build` compiles it for each portlet |
 | `check/check.ps1` | builds a probe portlet twice, loads both into a small app and checks what they answer |
 
@@ -46,6 +46,8 @@ by it, so run `check/check.ps1` and `packages/portdeck/check/check.ps1` whenever
 
 ## Limits
 
+- **For notifications the app writes a key into the registry**, `HKEY_CURRENT_USER\Software\Classes\AppUserModelId\<id>`, with
+  its name, its icon and the class Windows calls for a press. It stays there; an uninstaller may remove it.
 - **x64 only.** The library has no certificate; Windows may warn of an app that was downloaded.
 - **One view at a time**, and **no plugins with native code**, as [on macOS](../macos/README.md#limits). The build hints at them.
 - **Libraries from Dart's build hooks**, and one the portlet opens itself, were not tried here. The build hints at the former.

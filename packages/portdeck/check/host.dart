@@ -1,6 +1,7 @@
 // The app of the check: the portal, to try by hand. With PORTDECK_CHECK it checks by itself
 // and ends; the last line in the log says how it went. PORTDECK_HOME is the folder with `portal.json`.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show AppExitType;
 
@@ -32,28 +33,51 @@ Future<void> main() async {
   runApp(Platform.environment['PORTDECK_CHECK'] == null ? Portal(core) : const CheckApp());
 }
 
+/// What the portlet that is part of the app speaks through.
+late final PortalLink insideLink;
+
+/// What the operating system shows of this app.
+Future<List<String>> alerts() async {
+  if (!Platform.isWindows) return (await input.invokeListMethod<String>('alerts'))!;
+  const script = r'''
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+[void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
+foreach ($each in [Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory('org.example.check')) {
+  @($each.Content.GetElementsByTagName('text') | ForEach-Object { $_.InnerText }) -join ': '
+}''';
+  final got = await Process.run('powershell', ['-NoProfile', '-Command', script], stdoutEncoding: utf8);
+  if (got.exitCode != 0) log('FAULT reading the notifications: ${got.stderr}');
+  return const LineSplitter().convert(got.stdout as String);
+}
+
+const input = MethodChannel('check/input');
+
 /// A portlet that is part of the app, beside the loaded ones.
 final inside = BuiltInPortlet(
   description:
       '{"id": "org.example.inside", "name": "Inside", "version": "1.0.0", "api": 1, '
       '"menu": {"id": "inside", "label": "Inside", "icon": "home", "opens": "inside:all"}, '
-      '"opens": [{"address": "inside", "view": "page"}]}',
-  start: (portal) => PortalLook(
-    look: portal.look,
-    builder: (context, theme) => MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: theme,
-      home: Scaffold(
-        body: SizedBox(
-          height: 80,
-          child: TextField(
-            decoration: const InputDecoration(labelText: 'A field inside the app'),
-            onChanged: (text) => portal.send(ValueMessage(name: 'typed', value: text)),
+      '"opens": [{"address": "inside", "view": "page"}], '
+      '"sends": ["${Note.type}", "${Note.goneType}"]}',
+  start: (portal) {
+    insideLink = portal;
+    return PortalLook(
+      look: portal.look,
+      builder: (context, theme) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: theme,
+        home: Scaffold(
+          body: SizedBox(
+            height: 80,
+            child: TextField(
+              decoration: const InputDecoration(labelText: 'A field inside the app'),
+              onChanged: (text) => portal.send(ValueMessage(name: 'typed', value: text)),
+            ),
           ),
         ),
       ),
-    ),
-  ),
+    );
+  },
 );
 
 class CheckApp extends StatefulWidget {
@@ -175,7 +199,15 @@ class _CheckAppState extends State<CheckApp> {
       await open(portlets[one]!);
       ok('the portlet draws', await until(() => drawn(one) == 1));
       await _keys();
+      await _alerts();
     } else if (part == 'back') {
+      // On Linux what shows them in the check ends with the app.
+      if (!Platform.isLinux) {
+        // A portlet that started with the app may have sent one of its own by now.
+        final left = [...(await alerts()).where((each) => each.startsWith('Pump'))];
+        if (left.isNotEmpty) log('left: $left');
+        ok('nothing the app showed in the operating system is left', left.isEmpty);
+      }
       ok('after the restart the version before runs', version(one) == '1.0.0');
       await open(portlets[one]!);
       ok('it runs its own code', await until(() => says(one, 'one 1.0.0 with greeting 1.0.0')));
@@ -189,10 +221,55 @@ class _CheckAppState extends State<CheckApp> {
     await WidgetsBinding.instance.exitApplication(AppExitType.required);
   }
 
+  /// What is urgent, in the operating system. The last one is left there when the app ends.
+  Future<void> _alerts() async {
+    const id = 'org.example.inside';
+    await open(portlets[id]!);
+    void note(String title, {Urgency urgency = Urgency.high}) => insideLink.send(
+      PublishMessage(
+        event: Note(
+          title: title,
+          text: 'It is **hot** & loud: 90 < 100 °C.',
+          urgency: urgency,
+        ).event(source: id, subject: 'pump'),
+      ),
+    );
+    Future<bool> shows(List<String> what) async {
+      final watch = Stopwatch()..start();
+      // The loaded portlets have some of their own.
+      Future<List<String>> pumps() async => [...(await alerts()).where((each) => each.startsWith('Pump'))];
+      while ('${await pumps()}' != '$what') {
+        if (watch.elapsed > const Duration(seconds: 10)) {
+          log('it shows ${await alerts()}');
+          return false;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      return true;
+    }
+
+    const words = 'It is hot & loud: 90 < 100 °C.';
+    note('Pump <1>');
+    ok('the operating system shows what is urgent', await shows(['Pump <1>: $words']));
+    await input.invokeMethod('pressAlert', ['org.example.check', '$inboxId/$id/pump']);
+    ok('a press leads to its entry', await until(() => '${core.pages.address}' == 'inbox:$id/pump'));
+    ok('and takes it away', await shows([]));
+    note('Pump', urgency: Urgency.low);
+    note('Pump 2');
+    ok('it comes again when it is urgent again', await shows(['Pump 2: $words']));
+    insideLink.send(
+      PublishMessage(
+        event: Note.goneEvent(source: id, subject: 'pump'),
+      ),
+    );
+    ok('it goes with its reason', await shows([]));
+    note('Pump 3');
+    ok('and one is left at the end', await shows(['Pump 3: $words']));
+  }
+
   /// Clicks and types on both sides. The left part of the window is the portal's, the right one the portlet's; each has a field at
   /// the top and is empty at the bottom.
   Future<void> _keys() async {
-    const input = MethodChannel('check/input');
     final bottom = context.size!.height - 40;
     final portal = [100.0, 40.0], portlet = [listWidth + 100, 40.0];
     final portalEmpty = [100.0, bottom], portletEmpty = [listWidth + 100, bottom];

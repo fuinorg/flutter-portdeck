@@ -5,12 +5,14 @@
 #include <flutter/method_channel.h>
 #include <flutter/standard_method_codec.h>
 #include <flutter_windows.h>
+#include <notificationactivationcallback.h>
 
 #include <cmath>
 #include <cstdio>
 #include <functional>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -87,6 +89,29 @@ static void Key(char letter, bool control) {
   });
 }
 
+// As Windows does it when the person presses a notification.
+static bool PressAlert(const std::vector<std::string>& app_and_name) {
+  std::wstring text[2];
+  for (int each = 0; each < 2; each++) {
+    wchar_t wide[500];
+    MultiByteToWideChar(CP_UTF8, 0, app_and_name[each].c_str(), -1, wide, ARRAYSIZE(wide));
+    text[each] = wide;
+  }
+  const std::wstring key = L"Software\\Classes\\AppUserModelId\\" + text[0];
+  wchar_t activator[39];
+  DWORD size = sizeof activator;
+  CLSID type;
+  INotificationActivationCallback* callback = nullptr;
+  if (RegGetValueW(HKEY_CURRENT_USER, key.c_str(), L"CustomActivator", RRF_RT_REG_SZ, nullptr, activator, &size) ||
+      FAILED(CLSIDFromString(activator, &type)) ||
+      FAILED(CoCreateInstance(type, nullptr, CLSCTX_LOCAL_SERVER, IID_PPV_ARGS(&callback)))) {
+    return false;
+  }
+  callback->Activate(text[0].c_str(), text[1].c_str(), nullptr, 0);
+  callback->Release();
+  return true;
+}
+
 static void Called(HWND window, HWND portal, const flutter::MethodCall<EncodableValue>& call,
                    flutter::MethodResult<EncodableValue>& result) {
   const std::string& method = call.method_name();
@@ -97,6 +122,12 @@ static void Called(HWND window, HWND portal, const flutter::MethodCall<Encodable
     WideCharToMultiByte(CP_UTF8, 0, title, -1, name, sizeof name, nullptr, nullptr);
     result.Success(EncodableValue(EncodableList{EncodableValue(name), EncodableValue(Middle(window))}));
     return;
+  }
+  if (method == "pressAlert") {
+    std::vector<std::string> words;
+    for (const auto& each : std::get<EncodableList>(*call.arguments())) words.push_back(std::get<std::string>(each));
+    if (!PressAlert(words)) return result.Error("check", "Windows does not find the class for a press");
+    return result.Success();
   }
   if (const auto* at = std::get_if<EncodableList>(call.arguments())) {
     const double scale = FlutterDesktopGetDpiForHWND(portal) / 96.0;

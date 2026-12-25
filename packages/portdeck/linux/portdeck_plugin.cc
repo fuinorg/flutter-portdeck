@@ -4,8 +4,10 @@
 #include <epoxy/egl.h>
 #include <flutter_linux/flutter_linux.h>
 #include <gtk/gtk.h>
+#include <algorithm>
 #include <cmath>
 #include <map>
+#include <memory>
 #include <string>
 #include "../macos/portdeck/Sources/portdeck/portdeck_api.h"
 
@@ -29,6 +31,10 @@ struct Portal {
   std::string unfit;             // why no portlet can be loaded, or ""
   std::map<std::string, Loaded*> loaded;
   std::string keyboard;          // the portlet that has it, or "" for the portal
+  std::string name, icon;        // of the app
+  GDBusConnection* bus = nullptr;
+  std::map<std::string, guint32> alerts;  // the notifications shown, with the numbers the desktop gave them
+  std::string token;             // with it the desktop lets the window come to the front
 };
 static Portal portal;
 
@@ -223,10 +229,116 @@ static FlMethodResponse* browse(const char* url) {
   return failure("the browser did not take it");
 }
 
+// ---- Notifications of the desktop, see https://specifications.freedesktop.org/notification-spec/
+
+static const char kNotifications[] = "org.freedesktop.Notifications", kNotificationsPath[] = "/org/freedesktop/Notifications";
+
+static void ask_desktop(const char* what, GVariant* with, GAsyncReadyCallback then, gpointer data) {
+  g_dbus_connection_call(portal.bus, kNotifications, kNotificationsPath, kNotifications, what, with, nullptr,
+                         G_DBUS_CALL_FLAGS_NONE, 5000, nullptr, then, data);
+}
+
+static void to_front() {
+  GtkWindow* window = GTK_WINDOW(portal.window);
+  if (!portal.token.empty()) gtk_window_set_startup_id(window, portal.token.c_str());
+  portal.token.clear();
+  gtk_window_present(window);
+}
+
+// Every app hears of every notification.
+static void desktop_said(GDBusConnection*, const char*, const char*, const char*, const char* signal, GVariant* with, gpointer) {
+  if (g_variant_n_children(with) == 0) return;
+  g_autoptr(GVariant) first = g_variant_get_child_value(with, 0);
+  if (!g_variant_is_of_type(first, G_VARIANT_TYPE_UINT32)) return;
+  const guint32 id = g_variant_get_uint32(first);
+  const auto found = std::find_if(portal.alerts.begin(), portal.alerts.end(), [&](auto& each) { return each.second == id; });
+  if (found == portal.alerts.end()) return;
+  const std::string name = found->first;
+  if (g_str_equal(signal, "NotificationClosed")) {
+    // One that is not shown any more because its time is over may still stand in a list, where it can be pressed.
+    guint32 reason = 0;
+    if (g_variant_is_of_type(with, G_VARIANT_TYPE("(uu)"))) g_variant_get(with, "(uu)", nullptr, &reason);
+    if (reason != 1) portal.alerts.erase(found);
+  } else if (g_str_equal(signal, "ActivationToken") && g_variant_is_of_type(with, G_VARIANT_TYPE("(us)"))) {
+    const char* token;
+    g_variant_get(with, "(u&s)", nullptr, &token);
+    portal.token = token;
+  } else if (g_str_equal(signal, "ActionInvoked")) {
+    to_front();
+    g_autoptr(FlValue) args = fl_value_new_map();
+    fl_value_set_string_take(args, "name", fl_value_new_string(name.c_str()));
+    fl_method_channel_invoke_method(portal.channel, "alertPressed", args, nullptr, nullptr, nullptr);
+  }
+}
+
+// Null, or why the desktop cannot be asked.
+static FlMethodResponse* no_desktop() {
+  if (portal.bus != nullptr) return nullptr;
+  g_autoptr(GError) error = nullptr;
+  portal.bus = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, &error);
+  if (portal.bus == nullptr) return failure(error->message);
+  g_dbus_connection_signal_subscribe(portal.bus, kNotifications, kNotifications, nullptr, kNotificationsPath, nullptr,
+                                     G_DBUS_SIGNAL_FLAGS_NONE, desktop_said, nullptr, nullptr);
+  return nullptr;
+}
+
+struct Asked {
+  FlMethodCall* call;
+  std::string name;
+};
+
+static void shown(GObject* from, GAsyncResult* result, gpointer data) {
+  std::unique_ptr<Asked> asked(static_cast<Asked*>(data));
+  g_autoptr(FlMethodCall) call = asked->call;
+  g_autoptr(GError) error = nullptr;
+  g_autoptr(GVariant) answer = g_dbus_connection_call_finish(G_DBUS_CONNECTION(from), result, &error);
+  g_autoptr(FlMethodResponse) response = nullptr;
+  if (answer != nullptr && g_variant_is_of_type(answer, G_VARIANT_TYPE("(u)"))) {
+    g_variant_get(answer, "(u)", &portal.alerts[asked->name]);
+    response = success();
+  } else {
+    response = failure(error == nullptr ? "the desktop gave an unknown answer" : error->message);
+  }
+  fl_method_call_respond(call, response, nullptr);
+}
+
+// Answers later, so that a desktop that does not answer does not stop the app.
+static FlMethodResponse* alert(FlMethodCall* call, const char* name, const char* title, const char* words) {
+  if (FlMethodResponse* why = no_desktop()) return why;
+  // The desktop reads the text as markup.
+  g_autofree gchar* plain = g_markup_escape_text(words, -1);
+  const auto before = portal.alerts.find(name);
+  GVariantBuilder actions, hints;
+  g_variant_builder_init(&actions, G_VARIANT_TYPE("as"));
+  g_variant_builder_add(&actions, "s", "default");  // a press on the notification itself
+  g_variant_builder_add(&actions, "s", "Open");
+  g_variant_builder_init(&hints, G_VARIANT_TYPE("a{sv}"));
+  GApplication* app = g_application_get_default();
+  if (const char* id = app == nullptr ? nullptr : g_application_get_application_id(app)) {
+    g_variant_builder_add(&hints, "{sv}", "desktop-entry", g_variant_new_string(id));
+  }
+  ask_desktop("Notify", g_variant_new("(susssasa{sv}i)", portal.name.c_str(),
+                                      before == portal.alerts.end() ? 0 : before->second, portal.icon.c_str(), title, plain,
+                                      &actions, &hints, -1),
+              shown, new Asked{FL_METHOD_CALL(g_object_ref(call)), name});
+  return nullptr;
+}
+
+static FlMethodResponse* end_alert(const std::string& name) {
+  const auto found = portal.alerts.find(name);
+  if (found != portal.alerts.end()) {
+    ask_desktop("CloseNotification", g_variant_new("(u)", found->second), nullptr, nullptr);
+    portal.alerts.erase(found);
+  }
+  return success();
+}
+
 // The desktop goes by the file it starts the app with; only the window can change while the app runs.
 static FlMethodResponse* show_app(const char* name, const char* icon) {
   if (portal.window == nullptr) return failure("the app has no window");
   GtkWindow* window = GTK_WINDOW(portal.window);
+  portal.name = name;
+  portal.icon = icon == nullptr ? "" : icon;
   gtk_window_set_title(window, name);
   // On GNOME the runner of Flutter puts a title bar of its own there, with a title of its own.
   GtkWidget* bar = gtk_window_get_titlebar(window);
@@ -237,9 +349,14 @@ static FlMethodResponse* show_app(const char* name, const char* icon) {
   return success();
 }
 
-static FlMethodResponse* answer(const std::string& method, FlValue* args) {
+// Null if the answer comes later.
+static FlMethodResponse* answer(FlMethodCall* call) {
+  const std::string method = fl_method_call_get_name(call);
+  FlValue* args = fl_method_call_get_args(call);
   if (method == "browse") return browse(text(args, "url"));
   if (method == "showApp") return show_app(text(args, "name"), text(args, "icon"));
+  if (method == "alert") return alert(call, text(args, "name"), text(args, "title"), text(args, "text"));
+  if (method == "endAlert") return end_alert(text(args, "name"));
   const char* id = text(args, "id");
   const std::string name = id == nullptr ? "" : id;
   if (method == "load") return load(name, text(args, "folder"), text(args, "library"), text(args, "data"));
@@ -267,8 +384,8 @@ static FlMethodResponse* answer(const std::string& method, FlValue* args) {
 }
 
 static void called(FlMethodChannel*, FlMethodCall* call, gpointer) {
-  g_autoptr(FlMethodResponse) response = answer(fl_method_call_get_name(call), fl_method_call_get_args(call));
-  fl_method_call_respond(call, response, nullptr);
+  g_autoptr(FlMethodResponse) response = answer(call);
+  if (response != nullptr) fl_method_call_respond(call, response, nullptr);
 }
 
 // A press gives the keyboard to the side it goes to. A Flutter view alone does not take it.
@@ -294,6 +411,9 @@ static void focus_moved(GtkWindow*, GtkWidget*, gpointer) {
 }
 
 static void app_ends() {
+  // A press could not lead anywhere any more.
+  while (!portal.alerts.empty()) g_object_unref(end_alert(portal.alerts.begin()->first));
+  if (portal.bus != nullptr) g_dbus_connection_flush_sync(portal.bus, nullptr, nullptr);
   std::map<std::string, Loaded*> all;
   all.swap(portal.loaded);
   for (auto& [name, l] : all) {
