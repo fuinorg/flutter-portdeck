@@ -22,6 +22,9 @@ dependencies:
     path: ../../../../test_portal
   portdeck_example_$name:
     path: ../../../$name
+dependency_overrides:
+  portdeck_api:
+    path: ../../../../packages/portdeck_api
 flutter:
   uses-material-design: true
 YAML

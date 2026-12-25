@@ -37,7 +37,7 @@ function example_host { # the example host with the check in place of its own co
   $from = Resolve-Path "$here\..\..\..\example\host"
   robocopy $from "$W\host" /MIR /XD build .dart_tool ephemeral lib /XF pubspec.lock /NFL /NDL /NJH /NJS | Out-Null
   $yaml = (read_text "$from\pubspec.yaml").Replace('../../packages/', '../../../../')
-  write_text "$W\host\pubspec.yaml" "$yaml`ndependency_overrides:`n  portdeck_api:`n    path: ../../../../portdeck_api`n"
+  write_text "$W\host\pubspec.yaml" $yaml
   write_text "$W\host\lib\main.dart" (read_text "$here\host.dart")
   Copy-Item "$here\flutter_window.cpp" "$W\host\windows\runner\"
   Push-Location "$W\host"

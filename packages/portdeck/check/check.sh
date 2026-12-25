@@ -22,7 +22,6 @@ host() { # the example host with the check in place of its own code
   mkdir -p "$W/host/lib"
   rsync -a --delete --exclude build --exclude .dart_tool --exclude ephemeral --exclude lib --exclude pubspec.lock ../../../example/host/ "$W/host/"
   sed 's#\.\./\.\./packages/#../../../../#' ../../../example/host/pubspec.yaml > "$W/host/pubspec.yaml"
-  printf '\ndependency_overrides:\n  portdeck_api:\n    path: ../../../../portdeck_api\n' >> "$W/host/pubspec.yaml"
   cp host.dart "$W/host/lib/main.dart"; add_input "$W/host"
   (cd "$W/host" && fvm flutter build $system --release)
 }

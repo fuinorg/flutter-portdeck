@@ -1,7 +1,9 @@
 name: portdeck_api
-description: What a portlet and the portal agree on. The only Portdeck package a portlet depends on.
+description: For portlets, independent parts of a Flutter desktop app. The API to the portal, and the commands that check, build and sign a portlet.
 version: 0.1.0
-publish_to: none
+repository: https://github.com/fuinorg/flutter-portdeck/tree/main/packages/portdeck_api
+issue_tracker: https://github.com/fuinorg/flutter-portdeck/issues
+topics: [desktop, plugin, portal, modular]
 
 environment:
   sdk: ^3.13.0

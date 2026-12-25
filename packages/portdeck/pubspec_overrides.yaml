@@ -1,0 +1,4 @@
+# In this repository the package beside this one is used, not the one from pub.dev. Not part of what is published.
+dependency_overrides:
+  portdeck_api:
+    path: ../portdeck_api
