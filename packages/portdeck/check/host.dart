@@ -202,7 +202,12 @@ class _CheckAppState extends State<CheckApp> {
       await _alerts();
     } else if (part == 'back') {
       // On Linux what shows them in the check ends with the app.
-      if (!Platform.isLinux) ok('nothing the app showed in the operating system is left', (await alerts()).isEmpty);
+      if (!Platform.isLinux) {
+        // A portlet that started with the app may have sent one of its own by now.
+        final left = [...(await alerts()).where((each) => each.startsWith('Pump'))];
+        if (left.isNotEmpty) log('left: $left');
+        ok('nothing the app showed in the operating system is left', left.isEmpty);
+      }
       ok('after the restart the version before runs', version(one) == '1.0.0');
       await open(portlets[one]!);
       ok('it runs its own code', await until(() => says(one, 'one 1.0.0 with greeting 1.0.0')));
