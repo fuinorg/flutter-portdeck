@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 #include "../../macos/portdeck_api.h"
 
@@ -57,6 +58,16 @@ static void load(Loaded& l, const std::string& folder, const std::string& librar
 static bool holds_a_view(GtkWidget* box) {
   g_autoptr(GList) children = gtk_container_get_children(GTK_CONTAINER(box));
   return children != nullptr;
+}
+
+// What a window gets when the person leaves the app, comes back or minimizes it.
+static void change(GtkWidget* window, GdkWindowState mask, GdkWindowState now) {
+  GdkEvent* event = gdk_event_new(GDK_WINDOW_STATE);
+  event->window_state.window = GDK_WINDOW(g_object_ref(gtk_widget_get_window(window)));
+  event->window_state.changed_mask = mask;
+  event->window_state.new_window_state = now;
+  gtk_main_do_event(event);
+  gdk_event_free(event);
 }
 
 int main(int count, char** arguments) {
@@ -125,6 +136,18 @@ int main(int count, char** arguments) {
   check("a view has the size of its parent", gtk_widget_get_allocated_width(GTK_WIDGET(views->data)) == 400 &&
                                                  gtk_widget_get_allocated_height(GTK_WIDGET(views->data)) == 300);
 
+  const auto none = static_cast<GdkWindowState>(0);
+  const std::pair<GdkWindowState, GdkWindowState> changes[] = {{GDK_WINDOW_STATE_FOCUSED, none},
+                                                               {GDK_WINDOW_STATE_ICONIFIED, GDK_WINDOW_STATE_ICONIFIED},
+                                                               {GDK_WINDOW_STATE_ICONIFIED, GDK_WINDOW_STATE_FOCUSED}};
+  const char* states[] = {"\"inactive\"", "\"hidden\"", "\"resumed\""};
+  for (int i = 0; i < 3; i++) {
+    one.heard.clear();
+    change(window, changes[i].first, changes[i].second);
+    const std::string what = std::string("the portlet hears that the app is ") + states[i];
+    check(what.c_str(), until([&] { return has(one, {"\"state\"", states[i]}); }));
+  }
+
   check("no portlet ran the code of the app", !has(one, {"\"host\""}) && !has(two, {"\"host\""}));
   one.api->close_view(one.portlet, first);
   check("a closed view is gone", !holds_a_view(left));
@@ -142,6 +165,25 @@ int main(int count, char** arguments) {
   check("when one ends the other goes on drawing", alone == 2 && until([&] { return has(two, {"\"drawn\"", "\"view\":2"}); }));
   two.api->close(two.portlet);
   check("both close", true);
+
+  // The drawing thread of Flutter still works then, and must not lose what it draws into.
+  for (int i = 0; i < 5; i++) {
+    Loaded turning, beside;
+    load(turning, one_folder, one_folder + "/module.so");
+    load(beside, two_folder, two_folder + "/module.so");
+    turning.api->open_view(turning.portlet, "page", "probe:turn", left);
+    beside.api->open_view(beside.portlet, "page", "probe:10", right);
+    int pictures = 0;
+    const gulong counts = g_signal_connect_swapped(left, "draw", G_CALLBACK(+[](int* number) {
+      ++*number;
+      return FALSE;
+    }), &pictures);
+    const bool turns = until([&] { return has(turning, {"\"drawn\""}) && has(beside, {"\"drawn\""}) && pictures > 20; });
+    g_signal_handler_disconnect(left, counts);
+    turning.api->close(turning.portlet);
+    beside.api->close(beside.portlet);
+    check("a portlet ends while it draws", turns);
+  }
   printf(faults == 0 ? "All good.\n" : "%d faults.\n", faults);
   return faults == 0 ? 0 : 1;
 }

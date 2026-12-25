@@ -6,6 +6,10 @@ const name = 'NAME';
 
 void main(List<String> arguments) => runPortlet(arguments, (portal) {
   final shown = ValueNotifier('no view yet');
+  // The engine tells it, and the binding keeps the listener.
+  AppLifecycleListener(
+    onStateChange: (state) => portal.send(ValueMessage(name: 'state', value: state.name)),
+  );
   portal.onMessage = (message) {
     switch (message) {
       case ListMessage():
@@ -26,7 +30,8 @@ void main(List<String> arguments) => runPortlet(arguments, (portal) {
   return ValueListenableBuilder(
     valueListenable: shown,
     builder: (context, text, _) => MaterialApp(
-      home: Scaffold(body: Center(child: Text(text))),
+      // Something that never stands still, for a portlet that ends while it draws.
+      home: Scaffold(body: Center(child: text.contains('turn') ? const CircularProgressIndicator() : Text(text))),
     ),
   );
 });

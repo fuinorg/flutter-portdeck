@@ -179,9 +179,27 @@ static void move(PortdeckPortlet* p, GtkWidget* to) {
   take_turns();
 }
 
+// Flutter tells the portlet what becomes of the window its engine started in, and that is the shelf. So what it says of a window
+// is said here of the one the view is in, in the same words.
+static gboolean window_changed(PortdeckPortlet* p, GdkEvent* event) {
+  const int hidden = GDK_WINDOW_STATE_WITHDRAWN | GDK_WINDOW_STATE_ICONIFIED;
+  const int now = event->window_state.new_window_state;
+  if ((event->window_state.changed_mask & (hidden | GDK_WINDOW_STATE_FOCUSED)) == 0) return FALSE;
+  const char* state = (now & hidden) != 0                     ? "AppLifecycleState.hidden"
+                      : (now & GDK_WINDOW_STATE_FOCUSED) != 0 ? "AppLifecycleState.resumed"
+                                                              : "AppLifecycleState.inactive";
+  g_autoptr(FlStringCodec) codec = fl_string_codec_new();
+  g_autoptr(FlBasicMessageChannel) channel = fl_basic_message_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(p->view)), "flutter/lifecycle", FL_MESSAGE_CODEC(codec));
+  g_autoptr(FlValue) message = fl_value_new_string(state);
+  fl_basic_message_channel_send(channel, message, nullptr, nullptr, nullptr);
+  return FALSE;
+}
+
 static void close_view(PortdeckPortlet* p, int32_t view) {
   if (view == 0 || view != p->open) return;
   unwatch(p);
+  g_signal_handlers_disconnect_by_data(gtk_widget_get_toplevel(GTK_WIDGET(p->view)), p);
   move(p, p->shelf);
   p->open = 0;
 }
@@ -254,6 +272,7 @@ static int32_t open_view(PortdeckPortlet* p, const char* kind, const char* addre
   g_signal_connect_data(p->view, "draw", G_CALLBACK(answered), p, nullptr,
                         static_cast<GConnectFlags>(G_CONNECT_SWAPPED | G_CONNECT_AFTER));
   move(p, GTK_WIDGET(parent));
+  g_signal_connect_swapped(gtk_widget_get_toplevel(GTK_WIDGET(parent)), "window-state-event", G_CALLBACK(window_changed), p);
   return p->open;
 }
 
