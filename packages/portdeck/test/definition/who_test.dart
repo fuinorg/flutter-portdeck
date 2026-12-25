@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:portdeck/portdeck.dart';
 import 'package:pub_semver/pub_semver.dart';
 
+import '../loader/support.dart';
+
 void main() {
   const channel = MethodChannel('portdeck/portlets');
   late Directory root;
@@ -37,7 +39,7 @@ void main() {
 
   testWidgets('the window gets the name, and the Dock the icon beside portal.json', (tester) async {
     await open(tester, icon: 'pictures/icon.png');
-    expect(calls, ['showApp {name: The app, icon: ${root.path}/pictures/icon.png}']);
+    expect(plain(calls.single), 'showApp {name: The app, icon: ${plain(root.path)}/pictures/icon.png}');
   });
 
   testWidgets('an app without an icon keeps the one it was built with', (tester) async {

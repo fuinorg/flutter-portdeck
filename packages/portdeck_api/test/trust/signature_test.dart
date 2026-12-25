@@ -79,6 +79,15 @@ void main() {
         },
         'the link "module.dylib" leads out of its folder',
       ),
+      if (Platform.isWindows)
+        'a link to another place by its full path': (
+          () {
+            file('module.dylib').deleteSync();
+            File('${root.path}/other').writeAsBytesSync([1, 2, 3]);
+            Link('${folder.path}/module.dylib').createSync('${root.path}/other');
+          },
+          'the link "module.dylib" leads out of its folder',
+        ),
       'the key of another in the signature': (
         () {
           final json = jsonDecode(file(signatureFile).readAsStringSync()) as Map<String, Object?>;

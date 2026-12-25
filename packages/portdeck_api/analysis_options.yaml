@@ -7,3 +7,4 @@ analyzer:
     - build/**
     - macos/**
     - linux/**
+    - windows/**

@@ -229,8 +229,9 @@ void main() {
       core.pages.toggleSettings();
       await tester.pump();
       String reason(String title) {
-        expect(find.text(title), findsOneWidget);
-        final tile = find.ancestor(of: find.text(title), matching: find.byType(ListTile));
+        final text = find.byWidgetPredicate((each) => each is Text && plain(each.data ?? '') == plain(title));
+        expect(text, findsOneWidget);
+        final tile = find.ancestor(of: text, matching: find.byType(ListTile));
         return (tester.widget<ListTile>(tile).subtitle! as Text).data!;
       }
 

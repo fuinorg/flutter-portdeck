@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'linux.dart';
 import 'macos.dart';
+import 'windows.dart';
 
 /// Why a build ends, in words, and with which exit code.
 class BuildStop implements Exception {
@@ -36,6 +37,7 @@ abstract class BuildTarget {
   factory BuildTarget.here() => switch (Platform.operatingSystem) {
     'linux' => LinuxTarget(),
     'macos' => const MacTarget(),
+    'windows' => const WindowsTarget(),
     final other => throw BuildStop('Fault: a portlet cannot be built on $other yet'),
   };
 

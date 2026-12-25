@@ -31,3 +31,5 @@ flutter:
         pluginClass: PortdeckPlugin
       macos:
         pluginClass: PortdeckPlugin
+      windows:
+        pluginClass: PortdeckPlugin

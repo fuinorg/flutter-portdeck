@@ -10,3 +10,4 @@ analyzer:
     - check/probe/**
     - check/work/**
     - linux/**
+    - windows/**

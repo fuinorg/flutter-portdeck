@@ -24,7 +24,14 @@ Future<void> main(List<String> arguments) async {
   final key = await newKey();
   file.createSync(recursive: true);
   // Before the key is in it, so that nobody else can read it even for a moment.
-  final locked = Process.runSync('chmod', ['600', file.path]);
+  final locked = Platform.isWindows
+      ? Process.runSync('icacls', [
+          file.absolute.path.replaceAll('/', r'\'),
+          '/inheritance:r',
+          '/grant:r',
+          '$_person:F',
+        ])
+      : Process.runSync('chmod', ['600', file.path]);
   if (locked.exitCode != 0) {
     file.deleteSync();
     stderr.writeln('Fault: the file cannot be kept from others: ${locked.stderr}');
@@ -35,3 +42,6 @@ Future<void> main(List<String> arguments) async {
   File('${file.path}.pub').writeAsStringSync('${key.public}\n');
   stdout.writeln('Private, for you alone: ${file.path}\nPublic, for the apps:   ${file.path}.pub');
 }
+
+/// As Windows names the person who is signed in.
+String get _person => '${Platform.environment['USERDOMAIN']}\\${Platform.environment['USERNAME']}';

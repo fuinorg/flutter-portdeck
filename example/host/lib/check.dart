@@ -141,7 +141,7 @@ Future<void> _first() async {
         [_orders, _machines].every((each) => _hasIcons('${_portlet(each).installed.folder.path}/$ofPortlet'));
   });
   final shown = await const MethodChannel('check/input').invokeListMethod<String>('app');
-  await _expect('window and Dock show the name and the icon of portal.json: $shown', () {
+  await _expect('window and Dock or taskbar show the name and the icon of portal.json: $shown', () {
     return shown!.first == _core.app.name && _near(shown.last, 0xffb74d);
   });
   await _press(_settings);

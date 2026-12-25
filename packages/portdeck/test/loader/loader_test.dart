@@ -234,7 +234,7 @@ void main() {
         'send org.a.two {"type":"shown"}',
         'send org.a.two {"type":"hidden"}',
       ]);
-      expect(native.data['org.a.two'], '${root.path}/data/portlets/org.a.two');
+      expect(plain(native.data['org.a.two']!), '${plain(root.path)}/data/portlets/org.a.two');
       expect(Directory(native.data['org.a.two']!).existsSync(), isTrue);
     });
 

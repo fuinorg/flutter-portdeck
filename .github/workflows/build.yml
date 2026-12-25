@@ -23,9 +23,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Portlets are built for the processor they run on: x64 here, Apple silicon there.
-          - { system: linux, runner: ubuntu-24.04, screen: xvfb-run -a }
-          - { system: macos, runner: macos-26, screen: '' }
+          # Portlets are built for the processor they run on: x64, on macOS Apple silicon.
+          - { system: linux, runner: ubuntu-24.04, run: xvfb-run -a bash, kind: sh }
+          - { system: macos, runner: macos-26, run: bash, kind: sh }
+          - { system: windows, runner: windows-2025, run: powershell -ExecutionPolicy Bypass -File, kind: ps1 }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     defaults:
@@ -46,6 +47,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bin"
           printf '#!/bin/bash\nexec "$@"\n' > "$RUNNER_TEMP/bin/fvm"
           chmod +x "$RUNNER_TEMP/bin/fvm"
+          printf '@%%*\r\n' > "$RUNNER_TEMP/bin/fvm.cmd"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: What a build for Linux needs
         if: matrix.system == 'linux'
@@ -57,10 +59,10 @@ jobs:
       # These build real portlets and load them into an app that clicks and types by itself.
       - name: The native side of a portlet
         if: ${{ !cancelled() }}
-        run: ${{ matrix.screen }} bash packages/portdeck_api/${{ matrix.system }}/check/check.sh
+        run: ${{ matrix.run }} packages/portdeck_api/${{ matrix.system }}/check/check.${{ matrix.kind }}
       - name: The portal
         if: ${{ !cancelled() }}
-        run: ${{ matrix.screen }} bash packages/portdeck/check/check.sh
+        run: ${{ matrix.run }} packages/portdeck/check/check.${{ matrix.kind }}
       - name: The example
         if: ${{ !cancelled() }}
-        run: ${{ matrix.screen }} bash example/check.sh
+        run: ${{ matrix.run }} example/check.${{ matrix.kind }}
