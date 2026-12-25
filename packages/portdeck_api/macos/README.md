@@ -42,6 +42,13 @@ An engine runs a portlet's own code only through `switches`, an internal method 
 before it starts: if it is missing or returns something else, `create` returns NULL and the message `failed` says so. Run
 `check/check.sh` whenever Flutter is raised.
 
+The portal depends on more of it, all in `PortdeckPlugin.mm`. Run `packages/portdeck/check/check.sh` as well:
+
+| Internal part | For | If it is missing |
+|---|---|---|
+| `terminationHandler` of `FlutterAppDelegate` | the portal, not a portlet, asks about unsaved input when the app ends | no portlet starts, and the settings say why |
+| `performKeyEquivalent:` and `resignAndRemoveFromSuperview` of `FlutterTextInputPlugin` | keys stay on the side that has the keyboard | only the log says so |
+
 ## Limits
 
 - **Apple silicon only**, and without a certificate of Apple. `codesign` signs for macOS; that says nothing about the maker.

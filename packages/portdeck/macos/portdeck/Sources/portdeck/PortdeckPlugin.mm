@@ -84,6 +84,22 @@ static void KeepKeysApart() {
   });
 }
 
+// Whether the portal can stay in charge of the end of the app when a portlet starts, see `load`. False if Flutter has changed.
+//
+// An app with a delegate of its own that is not Flutter's has to ask the portal itself; no engine puts itself there.
+static BOOL StaysInCharge() {
+  NSObject* app = (NSObject*)NSApp.delegate;
+  const BOOL set = [app respondsToSelector:NSSelectorFromString(@"setTerminationHandler:")];
+  const BOOL get = [app respondsToSelector:NSSelectorFromString(@"terminationHandler")];
+  if (set && get) return YES;
+  if (set || [app isKindOfClass:[FlutterAppDelegate class]]) return NO;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    NSLog(@"Portdeck: the delegate of the app is not Flutter's; nobody is asked about unsaved input when the app ends");
+  });
+  return YES;
+}
+
 // Turns the closing of the window into the end of the app. Else the window would be gone before anybody is asked whether something
 // is not saved, and the person who stays has no window any more.
 @interface PortdeckWindowDelegate : NSObject <NSWindowDelegate>
@@ -223,6 +239,11 @@ static void KeepKeysApart() {
 // Nil, or what went wrong. A library stays loaded even then: macOS may still use parts of it.
 - (FlutterError*)load:(NSString*)name folder:(NSString*)folder library:(NSString*)library data:(NSString*)data {
   if (_loaded[name]) return Failure(@"the portlet is loaded already");
+  // Else the app would end without a question about unsaved input.
+  if (!StaysInCharge()) {
+    return Failure(@"this version of Flutter does not let the portal ask about unsaved input: FlutterAppDelegate has no "
+                   @"\"terminationHandler\"");
+  }
   void* handle = dlopen(library.fileSystemRepresentation, RTLD_NOW | RTLD_LOCAL);
   if (!handle) {
     const char* why = dlerror();
@@ -246,8 +267,7 @@ static void KeepKeysApart() {
   };
   // Each new engine of Flutter puts itself in charge of the end of the app, and would be asked instead of the portal.
   NSObject* app = (NSObject*)NSApp.delegate;
-  const BOOL asks = [app respondsToSelector:NSSelectorFromString(@"setTerminationHandler:")] &&
-                    [app respondsToSelector:NSSelectorFromString(@"terminationHandler")];
+  const BOOL asks = [app respondsToSelector:NSSelectorFromString(@"setTerminationHandler:")];
   id portal = asks ? [app valueForKey:@"terminationHandler"] : nil;
   loaded.portlet = api->create(folder.UTF8String, data.UTF8String, Heard, (__bridge void*)loaded);
   if (asks) [app setValue:portal forKey:@"terminationHandler"];

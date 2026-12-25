@@ -70,6 +70,7 @@ saved. **Nothing else was looked at, and nobody has gone through the lines below
 | R7.2 | App | `check`: two loaded portlets take a new look, also the hidden one. Gap: the choice is not kept after the app ends |
 | R9.1 | Test | `fault_guard_test`. Not tried in the app |
 | R10.1 | App | `check`: a newer one of a stranger does not start. Tried once by hand: the example leaves out a portlet that was changed after signing. Test: `signature_test`, `trust_test`. Gap: a person cannot add a key |
+| R11.1 | Gap | only macOS with Apple silicon. Giving the app to other people was not tried: app and portlets are signed ad hoc, without a certificate of Apple. A notarized app needs the hardened runtime, and then probably the entitlement `com.apple.security.cs.disable-library-validation` to load portlets; the example has neither. Whether macOS loads a portlet that was downloaded is open too |
 | R12.1 | Test | `orders_test` and `machines_test`: each runs in the test portal without the other |
 | R12.2 | App | `example` |
 | R12.3 | Test | `manifest_test`: a portlet that is too new is named. Gap: there is only one version of the API, so an older portlet in a newer portal cannot be shown yet |
