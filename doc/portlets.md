@@ -1,6 +1,6 @@
 # Making a portlet
 
-For whoever makes a portlet. Begin with the [README of `portdeck_api`](../packages/portdeck_api/README.md): it has a whole small
+For whoever makes a portlet. Begin with the [README of portdeck_api](../packages/portdeck_api/README.md): it has a whole small
 portlet and the commands that check, build and sign it. The pieces shown here are taken from the two portlets of the
 [example](../example/README.md), unless they say otherwise.
 
