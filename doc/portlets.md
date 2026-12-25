@@ -77,7 +77,7 @@ Name the kinds you open. `view` is a name for yourself; the portal does not use 
   the app runs.
 - **Send a `PlaceMessage` each time you show another page**, also when the portal asked for it. The title comes from it, and back,
   forward and the last page after a restart.
-- **Only the portlet whose page is shown can lead the person elsewhere.** `open` and `browse` of a hidden one are refused and logged.
+- **Only the portlet whose page is shown can lead the person elsewhere.** `open` and `browse` of any other are refused and logged.
 - **A page works from a width of 390 points on.** The portal gives you the whole area beside the menu, and never less than that
   unless the window itself is narrower.
 - **Your page stays as it was left** while another portlet has the area. Hidden, it draws nothing.
@@ -97,7 +97,7 @@ The portal draws the menu, also for a portlet that does not run yet. You describ
 |---|---|
 | `id` | the lasting name of the item, unique in the portlet. Selection and open items hang on it |
 | `label` | the text |
-| `icon` | a name of the [Material icons](https://fonts.google.com/icons). An unknown one shows a circle |
+| `icon` | a name of the [Material icons](https://fonts.google.com/icons). The main item needs one. An unknown one shows a circle |
 | `opens` | the address a press opens. The main item needs it; another one may only hold items |
 | `items` | the items below it, on as many levels as you like |
 | `each` | one item for each entry of the list with this name. Not for the main item |

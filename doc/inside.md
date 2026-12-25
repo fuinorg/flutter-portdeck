@@ -60,7 +60,7 @@ native calls between portal and portlet run on the main thread.
 4. Of each portlet it takes the newest version the person did not go back from.
 5. It connects the portlets with menu, events, look and navigation, and starts those with `with-app`.
 6. After the first frame it opens the last page, else `start`, else the first page of the menu. So the menu is there before a portlet
-   is loaded.
+   is loaded for its page.
 
 ## Loading a portlet
 
@@ -153,7 +153,8 @@ run it after each change here.
   if its `id` is, so open items and the selection stay. All rows have the same height, and `MenuView` keeps the first visible one in
   its place.
 - **An address finds its portlet** by its kind, with `openWith` first.
-- **`Navigation` keeps up to 200 addresses** in one list for all portlets. Another place on the same page is no step of its own.
+- **`Navigation` keeps up to 200 addresses** in one list for all portlets. A portlet that moves to another
+  place on its page makes no step of its own; a link to one does.
 - **Only the portlet that has the page** can open another one, so one in the background cannot take the page away from the person.
 
 ## Leaving a page and ending the app

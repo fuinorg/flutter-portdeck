@@ -134,7 +134,8 @@ You name the folder for data when you open the portal.
 | `portal/skipped_versions.json` | the versions the person went back from |
 | `portlets/<id>/` | what the portlet with this `id` keeps; the portal never reads it and never deletes it |
 
-It keeps nothing else: not the size of the window, not which items of the menu are open, and not the look.
+It keeps nothing else there: not the size of the window, not which items of the menu are open, and not the look. On Windows
+notifications also leave a [key in the registry](../packages/portdeck_api/windows/README.md#limits).
 
 ## What your runner has to do
 

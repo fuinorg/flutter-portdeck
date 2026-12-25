@@ -39,8 +39,9 @@ How something was proven:
 
 | What | Proof |
 |---|---|
-| Name, icon, version, look, first page and sources come from `portal.json` | App: `example`. Test: `who_test` |
-| Mistakes in `portal.json` are found by the build of the app | App: `build.sh` of the example. Test: `definition_test` |
+| Name, icon, version, first page and sources come from `portal.json` | App: `example`. Test: `who_test` |
+| The look comes from `portal.json` | Test: `portal_theme_test` |
+| Mistakes in `portal.json` are found by its check, which the build of the example runs | Test: `definition_test` |
 | The app decides the order of the menu and the lines; a portlet it does not name stands at the end | Test: `definition_test`, `menu_test` |
 
 ## Menu
