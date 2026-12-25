@@ -54,6 +54,12 @@ dart run portdeck_api:build --key ~/keys/my-portlets.key    # into build/portdec
 A portlet is built for each system on that system: macOS on Apple silicon, Linux on x64, Windows on x64. An app starts only portlets
 signed with a key it trusts, since a portlet has all rights of the person who runs the app.
 
+## Links
+
+**Following a link never changes data.** A link only shows something. Whatever changes data needs a press on a button on the page:
+a link can stand in a notification or in the history, and a person follows it without expecting more. Nothing checks this; it is up
+to you.
+
 ## Before you use it
 
 - **Portlet and app must be built with the same version of Flutter**, in release mode. Portdeck depends on internal parts of
