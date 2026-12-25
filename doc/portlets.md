@@ -277,7 +277,9 @@ What such a library has to observe, learned with one in Rust:
 ## Try it alone
 
 The [test portal](../test_portal/README.md) runs one portlet without an app and without others. It has a button for each message and
-shows what the portlet answers.
+shows what the portlet answers. In a widget test, `TestPortal` with a `Session` does the same: `session.send` sends a message, and
+`session.record` has all that was said, an event as "heard by nobody here" if the portlet does not listen to it itself. See
+[orders_test.dart](../example/orders/test/orders_test.dart).
 
 `dart run portdeck_api:check` finds mistakes in `portlet.json`. It also fails if your package depends on `portdeck` or on another
 portlet, directly or not. Add it to your build.

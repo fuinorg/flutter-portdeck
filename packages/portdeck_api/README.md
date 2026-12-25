@@ -23,7 +23,8 @@ A portlet is a Flutter package without a folder `macos/`, `linux/` or `windows/`
 }
 ```
 
-`lib/main.dart` starts it, and `PortalLook` gives it the look of the app:
+`lib/main.dart` starts it, and `PortalLook` gives it the look of the app. A portlet with more than one page also says which one it
+shows, with a `PlaceMessage`:
 
 ```dart
 import 'package:flutter/material.dart';

@@ -16,7 +16,9 @@ For whoever makes an app that takes portlets. The few lines of Dart it needs, an
 
 ## Describe the app
 
-The file `portal.json` says who the app is and what it is made of. All paths in it start at its own folder.
+The file `portal.json` says who the app is and what it is made of. All paths in it start at its own folder,
+the `base` you name when you open the portal. **The build of Flutter does not copy it**, nor the keys and the portlets: put them there
+afterwards. `home` in [the example](../example/host/lib/main.dart) finds that folder from where the program lies.
 
 | Field | Needed | Meaning |
 |---|---|---|
@@ -30,7 +32,8 @@ The file `portal.json` says who the app is and what it is made of. All paths in 
 | `menu` | no | see [Arrange the menu](#arrange-the-menu) |
 | `openWith` | no | which portlet opens a kind of address that several open: `{ "machine": "org.example.machines" }`. Without it the first in the menu does, and the log says so |
 
-`dart run portdeck:check portal.json` finds mistakes and tells them in words; run it in your build. It also takes `toolbar`,
+`dart run portdeck:check portal.json` finds mistakes and tells them in words; run it in your build. It does not look at the portlets,
+so a wrong `id` in `menu` or a wrong `start` shows only in the running app. It also takes `toolbar`,
 `belowMenu` and `context`, but **these do nothing yet**.
 
 At its next start the app opens the last page again instead of `start`.
@@ -68,7 +71,7 @@ are signed with a key you trust and that nobody changed afterwards.
 
 1. Get the public key of the maker, a file that ends with `.pub`, in a way you trust.
 2. Put it beside `portal.json` and name it under `trustedKeys`.
-3. Put the folder of the portlet into one of the `folders`.
+3. Put the portlet into one of the `folders`, at `<id>/<version>`.
 
 - Without a key no portlet starts, except those [built into the app](#build-a-portlet-into-the-app).
 - If two trusted makers use the same `id`, neither of the portlets starts.
