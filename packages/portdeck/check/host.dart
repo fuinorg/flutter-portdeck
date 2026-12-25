@@ -191,6 +191,10 @@ class _CheckAppState extends State<CheckApp> {
     final portalEmpty = [100.0, bottom], portletEmpty = [listWidth + 100, bottom];
     Future<void> act(Object what, {bool command = false}) async {
       await input.invokeMethod(command ? 'command' : 'event', what);
+      // A key before the field of the loaded portlet has the cursor would be lost, and look like a lost click.
+      if (what == portlet && core.pages.current?.id == 'org.example.one' && !await until(() => cursor == 'true')) {
+        ok('a click into the field of the portlet gives it the cursor', false);
+      }
       await Future<void>.delayed(const Duration(milliseconds: 250));
     }
 

@@ -52,6 +52,13 @@ Future<void> _press(Offset at) async {
   await Future<void>.delayed(const Duration(milliseconds: 250));
 }
 
+/// Presses at a place on the page of a loaded portlet. The portlet names its page before it has drawn it, and says nothing
+/// afterwards; until then a click still goes to the page before. No person is that fast.
+Future<void> _pressOnPage(double x, double y) async {
+  await Future<void>.delayed(const Duration(milliseconds: 500));
+  await _press(_inPage(x, y));
+}
+
 /// Whether a color such as "#ffb74d" is about [color]; the system changes it a little on its way to the screen.
 bool _near(String text, int color) {
   final other = int.tryParse(text.replaceFirst('#', ''), radix: 16);
@@ -150,7 +157,7 @@ Future<void> _first() async {
   _core.navigation.go(Address.tryParse('order:4711')!);
   await _expect('an order opens', () => _shows(_orders, 'Order 4711'));
   await _expect('and has drawn', () => _says(_orders, (each) => each is DrawnMessage));
-  await _press(_inPage(90, 76));
+  await _pressOnPage(90, 76);
   await _expect('its link leads to the other portlet', () => _shows(_machines, 'Build box'));
   await _expect('which draws', () => _says(_machines, (each) => each is DrawnMessage));
   _core.navigation.back();
@@ -174,7 +181,7 @@ Future<void> _again() async {
   await _expect('and drawn', () => _says(_machines, (each) => each is DrawnMessage));
   await _expect('"Orders" is not loaded', () => _portlet(_orders).state.value == PortletState.notStarted);
   _core.menu.toggle(_item('Machines')!);
-  await _press(_inPage(60, 152));
+  await _pressOnPage(60, 152);
   await _expect(
     '"Machines" says that there is a new machine',
     () => _says(_machines, (each) => each is PublishMessage && each.event.type == 'org.example.machine.added'),
