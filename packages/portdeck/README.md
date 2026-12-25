@@ -4,7 +4,7 @@ A **portal** for Flutter desktop apps on macOS, Linux and Windows. It loads inde
 and gives them one window, one menu, one look, one list of notifications and links between them. Each portlet is built, signed and
 updated on its own.
 
-Whoever writes a portlet uses [`portdeck_api`](https://pub.dev/packages/portdeck_api) instead.
+Whoever writes a portlet uses [portdeck_api](https://pub.dev/packages/portdeck_api) instead.
 
 ## The app
 
@@ -49,7 +49,7 @@ runner has to do. On Windows the runner needs [two lines](https://github.com/fui
 ## Before you use it
 
 - **App and portlets must be built with the same version of Flutter**, in release mode. Portdeck depends on internal parts of
-  Flutter and is checked with the version in [`.fvmrc`](https://github.com/fuinorg/flutter-portdeck/blob/main/.fvmrc).
+  Flutter and is checked with the version in [.fvmrc](https://github.com/fuinorg/flutter-portdeck/blob/main/.fvmrc).
 - **A portlet has all rights of the person who runs the app.** Trust a key only if you trust its owner.
 - [What is proven, and what is not](https://github.com/fuinorg/flutter-portdeck/blob/main/doc/proven.md). On Linux and Windows no person has used it yet, only
   automatic checks.

@@ -113,7 +113,7 @@ the name of the list and the values of the items above it. Answer with `ItemsMes
 portal.send(ItemsMessage(name: 'machines', entries: [{'machine': 'm7', 'name': 'Build box'}]));
 ```
 
-This line is shortened from [`machines.dart`](../example/machines/lib/machines.dart). Send back the `values` you were asked with, or
+This line is shortened from [machines.dart](../example/machines/lib/machines.dart). Send back the `values` you were asked with, or
 the entries do not reach their item. With `error` the person reads what went wrong, and the entries there were stay.
 
 With hundreds of entries a menu is of no use. Supply the last used ones, and an item that opens a page with a search.
@@ -150,7 +150,7 @@ portal.send(PublishMessage(
 ));
 ```
 
-This is shortened from [`machines.dart`](../example/machines/lib/machines.dart), and needs these lines in `portlet.json`:
+This is shortened from [machines.dart](../example/machines/lib/machines.dart), and needs these lines in `portlet.json`:
 
 ```json
 "sends": [ "org.fuin.portdeck.notification", "org.fuin.portdeck.notification.gone" ],

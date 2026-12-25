@@ -4,16 +4,16 @@ A small app with two portlets that know nothing of each other.
 
 | Part | What it is |
 |---|---|
-| [`orders/`](orders) | a portlet with orders. It leads to the machine an order is made on, adds an item below each machine in the menu, and hears of new machines |
-| [`machines/`](machines) | a portlet with machines. It starts with the app and sends a notification when one is too hot |
-| [`host/`](host) | the app: [`portal.json`](host/portal.json) and a few lines around the portal and the inbox |
+| [orders/](orders) | a portlet with orders. It leads to the machine an order is made on, adds an item below each machine in the menu, and hears of new machines |
+| [machines/](machines) | a portlet with machines. It starts with the app and sends a notification when one is too hot |
+| [host/](host) | the app: [portal.json](host/portal.json) and a few lines around the portal and the inbox |
 
 They have only names in common: the address `machine:m7` and the event `org.example.machine.added`. Neither package depends on
 the other, and the app depends on neither.
 
 ## Try it
 
-You need [fvm](https://fvm.app) with the Flutter version in [`.fvmrc`](../.fvmrc), and what Flutter needs to build an app:
+You need [fvm](https://fvm.app) with the Flutter version in [.fvmrc](../.fvmrc), and what Flutter needs to build an app:
 
 | System | Needs | Build and start | Key and data lie in |
 |---|---|---|---|

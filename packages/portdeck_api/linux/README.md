@@ -2,7 +2,7 @@
 
 | File | Content |
 |---|---|
-| [`../macos/portdeck_api.h`](../macos/portdeck_api.h) | the C interface between portal and portlet, the same on every system |
+| [../macos/portdeck_api.h](../macos/portdeck_api.h) | the C interface between portal and portlet, the same on every system |
 | `portlet_shell.cc` | the portlet's side of it; `dart run portdeck_api:build` compiles it for each portlet |
 | `check/check.sh` | builds a probe portlet twice, loads both into a small app and checks what they answer |
 

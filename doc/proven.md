@@ -13,7 +13,7 @@ How something was proven:
 
 | Kind | Means |
 |---|---|
-| **App** | the real app did it, with loaded portlets. `check` is [`packages/portdeck/check/check`](../packages/portdeck/check), `example` is [`example/check`](../example), with `.sh` or `.ps1`. The app clicked and typed by itself; no hand did |
+| **App** | the real app did it, with loaded portlets. `check` is [packages/portdeck/check/check](../packages/portdeck/check), `example` is [example/check](../example), with `.sh` or `.ps1`. The app clicked and typed by itself; no hand did |
 | **Test** | an automated test. It plays the native side itself |
 | **By hand** | tried once on macOS, in no check |
 

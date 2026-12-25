@@ -76,7 +76,7 @@ Each system does the same in its own words:
 
 If no `ready` comes within 15 seconds, the portlet counts as failed. One that comes later is taken after all.
 
-The calls are described in [`portdeck_api.h`](../packages/portdeck_api/macos/portdeck_api.h). A library stays loaded even if the start
+The calls are described in [portdeck_api.h](../packages/portdeck_api/macos/portdeck_api.h). A library stays loaded even if the start
 fails, since the system may still use parts of it. `close` is called only when the app ends.
 
 A built-in portlet is started by `BuiltInRun` instead. It talks in the same JSON, and never at once, so nothing behaves differently.
@@ -99,7 +99,7 @@ A built-in portlet is started by `BuiltInRun` instead. It talks in the same JSON
 ## Messages
 
 A message is a JSON object with a field `type`. The classes and their fields stand in
-[`message.dart`](../packages/portdeck_api/lib/src/message/message.dart).
+[message.dart](../packages/portdeck_api/lib/src/message/message.dart).
 
 | From the portal | Meaning |
 |---|---|

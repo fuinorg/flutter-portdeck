@@ -1,7 +1,7 @@
 # Making an app
 
 For whoever makes an app that takes portlets. The few lines of Dart it needs, and a first `portal.json`, are in the
-[README of `portdeck`](../packages/portdeck/README.md#the-app); [`example/host/`](../example/host) is a whole app.
+[README of portdeck](../packages/portdeck/README.md#the-app); [example/host/](../example/host) is a whole app.
 
 - [Describe the app](#describe-the-app)
 - [Arrange the menu](#arrange-the-menu)
@@ -111,7 +111,7 @@ A portlet can also be an ordinary package your app depends on. Its code is the s
    final core = await PortalCore.open(app: app, base: base, data: data, builtIn: [orders, inbox]);
    ```
 
-This example was not run as it stands here; [`try.sh`](../example/try.sh) loads the portlet in the same way. `BuiltInPortlet` comes
+This example was not run as it stands here; [try.sh](../example/try.sh) loads the portlet in the same way. `BuiltInPortlet` comes
 from `package:portdeck_api/portlet.dart`.
 
 | | Loaded | Built in |

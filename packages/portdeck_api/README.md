@@ -5,7 +5,7 @@ For **portlets**: independent parts of a Flutter desktop app that are built, sig
 only package of Portdeck a portlet depends on. It holds the messages between portal and portlet, and the commands that check, build
 and sign a portlet.
 
-An app that shows portlets uses [`portdeck`](https://pub.dev/packages/portdeck).
+An app that shows portlets uses [portdeck](https://pub.dev/packages/portdeck).
 
 ## A portlet
 
@@ -71,7 +71,7 @@ events, unsaved input, and an inbox of your own.
 ## Before you use it
 
 - **Portlet and app must be built with the same version of Flutter**, in release mode. Portdeck depends on internal parts of
-  Flutter and is checked with the version in [`.fvmrc`](https://github.com/fuinorg/flutter-portdeck/blob/main/.fvmrc).
+  Flutter and is checked with the version in [.fvmrc](https://github.com/fuinorg/flutter-portdeck/blob/main/.fvmrc).
 - **Plugins with native code do not work in a portlet.**
 - The limits of each system: [macOS](macos/README.md#limits), [Linux](linux/README.md#limits),
   [Windows](windows/README.md#limits).
