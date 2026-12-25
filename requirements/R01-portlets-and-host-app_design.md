@@ -26,6 +26,7 @@ flowchart LR
 | Library | the portlet, with its own Flutter engine |
 | Assets | pictures, fonts, texts |
 | `portlet.json` | see below |
+| `signature.json` | see [R10](R10-security_design.md) |
 
 | Field in `portlet.json` | Meaning |
 |---|---|
@@ -36,7 +37,7 @@ flowchart LR
 | `library` | the file to load |
 | `start` | when to load it |
 | API version, Flutter version | what it was built with; both must fit the app |
-| signature | see [R10](R10-security_design.md) |
+| `settings`, `help` | `true` if it has a view of that kind, see [R4](R04-page-area_design.md) |
 | `menu` | see [R2](R02-menu_design.md) |
 | `opens` | see [R3](R03-addresses-and-navigation_design.md) |
 | `actions` | see [R13](R13-toolbar-and-status-line_design.md) |

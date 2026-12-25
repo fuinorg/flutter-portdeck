@@ -1,0 +1,14 @@
+{
+  "id": "org.example.NAME",
+  "name": "Probe NAME",
+  "version": "VERSION",
+  "api": 1,
+  "start": "START",
+  "settings": true,
+  "help": true,
+  "menu": { "id": "NAME", "label": "Probe NAME", "icon": "bug_report", "opens": "NAME:all", "count": "typed_count",
+    "items": [ { "each": "things", "id": "thing/{thing}", "label": "{name}", "icon": "category", "opens": "NAME:{thing}" } ] },
+  "opens": [ { "address": "NAME", "view": "page" } ],
+  "sends": [ "org.fuin.portdeck.notification", "org.fuin.portdeck.notification.gone" ],
+  "listens": [ { "type": "org.fuin.portdeck.notification.action" } ]
+}

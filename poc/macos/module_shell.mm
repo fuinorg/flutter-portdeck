@@ -125,6 +125,16 @@ static PocModule* create(void* parent, const char* directory, PocModuleMessage o
     reply(nil);
     heard(m, message);
   }];
+  // Without a parent the module runs headless: an engine without a view, for one that only sends and answers messages.
+  if (box == nil) {
+    if (![engine runWithEntrypoint:nil]) {
+      failed(on_message, context, "the engine did not start");
+      close_module(m);
+      return nullptr;
+    }
+    took("engine started without a view", since);
+    return m;
+  }
   m->controller = [[FlutterViewController alloc] initWithEngine:engine nibName:nil bundle:nil];
   NSView* view = m->controller.view;
   view.frame = box.bounds;

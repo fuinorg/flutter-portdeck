@@ -14,6 +14,7 @@ is in [`requirements/`](../requirements/README.md); where the prototype differs 
 | `form/lib/`, `feed/lib/`, `tasks/lib/` | the modules' Dart code; `link.dart` is the same file in each |
 | `service/feed_service.dart` | the program behind `feed` |
 | `tasks/backend/` | the backend of `tasks`, a Rust `cdylib` without dependencies |
+| `macos/check/` | checks what the macOS build relies on: own code, a module without a view, real input |
 | `linux/build.sh`, `windows/build.ps1`, `macos/build.sh` | make Flutter projects in `work/`, copy the sources in, build into `out/` |
 
 Never edit `work/` or `out/`; the build overwrites them.
@@ -42,6 +43,9 @@ The host looks in `../modules` beside its own folder, or where `POC_MODULES` poi
 4. The module's view becomes a child of `parent`. After its first frame the shell reports `ready`.
 
 `create`, `resize`, `send`, `close` and the callback run on the host's main thread only.
+
+On macOS `create` with a NULL parent starts the module without a view (`load` with `headless`). It reports no `ready`. Its `main`
+and its widgets run all the same, and it answers messages.
 
 ## Messages
 
@@ -127,6 +131,17 @@ The host needs no change. If it does, the module knows too much.
 Build, start, and look: every module opens, typed text survives a switch, the number in the menu counts, the exchange works, and
 closing the window ends the app and `feed-service`. There are no automated tests.
 
+On macOS, after `macos/build.sh` and with the same Flutter first on `PATH`:
+
+```
+bash macos/check/check.sh          # every module runs its own code, also one without a view
+bash macos/check/check.sh plain    # counter-check: with POC_CODE=plain every module runs the host's code
+bash macos/check/check.sh input    # mouse and keyboard events of the system; needs the right "Accessibility"
+```
+
+They print what host and modules say; read it, nothing is asserted. `input` takes the pointer and the keyboard for a few seconds and
+stops when the checked window is not in front.
+
 ## Verified
 
 With Flutter 3.47.0 and Rust 1.100.1:
@@ -147,3 +162,24 @@ and each adds 34 to 40 MB. Closing `tasks` while its gear turns was survived 36 
 
 Open on macOS: after typing in the host and then in a module both fields show a text cursor, and arrow keys did not choose a menu
 entry in the test.
+
+### macOS with Flutter 3.47.2
+
+Checked with Flutter 3.47.2 (engine 1cf1c4773f, Dart 3.13.2), Rust 1.99.1, Xcode 26.5, macOS 26.7.3, Apple silicon, signed ad hoc.
+Build with that Flutter first on `PATH`, for example `PATH=$HOME/fvm/versions/3.47.2/bin:$PATH bash macos/build.sh`.
+
+| Check | Result |
+|---|---|
+| `macos/build.sh` | runs through |
+| Own code, through `switches` | `form`, `feed`, `tasks` and the probe of the check run their own code |
+| Counter-check `POC_CODE=plain` | the modules run the host's code |
+| Module without a view | starts, runs `main` and its widgets, answers messages; the engine still counts one view |
+| A view given later to such a module | drawn; tried once by hand with a temporary patch, the module interface has no call for it yet |
+| Mouse and keyboard as system events | a click moves the keyboard between host and module; typing and Tab work on both sides |
+| Seen by a person | not checked: the check reads messages, not the screen |
+
+**Open fault: keys cross between host and module.** When the side clicked last has no text field focused (a click on empty space),
+typed characters arrive in the text field of the *other* side, which never lost its Flutter focus. AppKit's first responder is
+the clicked side's `FlutterView` then. Seen in both directions. The cause, found later: a key nobody handled is offered to all
+views of the window, and Flutter's `FlutterTextInputPlugin` takes it without asking whether it has the keyboard. The packages fix
+that, see `KeepKeysApart` in `packages/portdeck/macos/`; the prototype does not.

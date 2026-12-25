@@ -8,7 +8,8 @@ There is no sandbox: all portlets share one process and have all rights of the p
 
 ## Signature
 
-1. `portlet.json` carries a signature over the file and the library.
+1. The file `signature.json` in the folder of a portlet holds the key of its maker and a signature (Ed25519) over all other files:
+   on macOS the code lies in `App.framework` and not in the library alone. A changed, missing or additional file breaks it.
 2. The portal checks it before it loads the library.
 3. It accepts the keys the host app brings and those the person added.
 

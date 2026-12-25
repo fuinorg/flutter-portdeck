@@ -1,0 +1,16 @@
+name: portdeck_probe
+description: A portlet for the check of the native side.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  portdeck_api:
+    path: ../../../..
+
+flutter:
+  uses-material-design: true

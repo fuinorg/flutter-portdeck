@@ -1,0 +1,10 @@
+{
+  "id": "org.example.workshop",
+  "name": "Workshop",
+  "version": "1.0.0",
+  "icon": "icon.png",
+  "start": "orders:all",
+  "portlets": { "folders": ["portlets"], "trustedKeys": ["keys/example.pub"] },
+  "theme": { "color": "#006a6a" },
+  "menu": ["org.example.orders", "org.example.machines", "---", "org.fuin.portdeck.inbox"]
+}
