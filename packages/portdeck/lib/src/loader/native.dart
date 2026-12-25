@@ -45,11 +45,11 @@ class NativeFailure implements Exception {
   String toString() => why;
 }
 
-/// The plugin of this package for macOS.
-class MacPortlets implements NativePortlets {
+/// The plugin of this package, for the portlets the app loads. Its native side differs by system, the calls do not.
+class LoadedPortlets implements NativePortlets {
   static const _channel = MethodChannel('portdeck/portlets');
 
-  MacPortlets() {
+  LoadedPortlets() {
     _channel.setMethodCallHandler((call) async {
       final arguments = call.arguments as Map;
       switch (call.method) {

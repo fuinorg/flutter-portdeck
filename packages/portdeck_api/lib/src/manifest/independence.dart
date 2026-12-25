@@ -22,22 +22,22 @@ List<Problem> checkIndependence(Directory folder) {
   ];
 }
 
-/// Hints at plugins with native code for macOS. The build does not bring them along, so a call to one fails.
-List<Problem> findNativePlugins(Directory folder) => [
+/// Hints at plugins with native code for [platform], such as `macos`. The build does not bring them along, so a call to one fails.
+List<Problem> findNativePlugins(Directory folder, String platform) => [
   for (final (name: _, :way, :root) in usedPackages(folder, forTests: false).packages)
-    if (root != null && _hasNativeCode(File.fromUri(root.resolve('pubspec.yaml'))))
+    if (root != null && _hasNativeCode(File.fromUri(root.resolve('pubspec.yaml')), platform))
       Problem(way, 'has native code, which a portlet cannot bring along yet; calls to it fail', isHint: true),
 ];
 
-/// Whether `flutter: plugin: platforms: macos:` names a `pluginClass`.
-bool _hasNativeCode(File pubspec) {
+/// Whether `flutter: plugin: platforms:` names for [platform] a `pluginClass`.
+bool _hasNativeCode(File pubspec, String platform) {
   if (!pubspec.existsSync()) return false;
   int? depth;
   for (final line in pubspec.readAsLinesSync()) {
     if (line.trim().isEmpty || line.trimLeft().startsWith('#')) continue;
     final indent = line.length - line.trimLeft().length;
     if (depth != null && indent <= depth) depth = null;
-    if (depth == null && indent > 0 && line.trim() == 'macos:') depth = indent;
+    if (depth == null && indent > 0 && line.trim() == '$platform:') depth = indent;
     if (depth != null && RegExp(r'^\s+pluginClass:\s*(?!none\s*$)\S').hasMatch(line)) return true;
   }
   return false;

@@ -83,7 +83,7 @@ void main() {
       File('${folder.path}/packages/links/pubspec.yaml').writeAsStringSync(
         'name: links\nflutter:\n  plugin:\n    platforms:\n      ios:\n        pluginClass: Links\n$macos',
       );
-      return [for (final each in findNativePlugins(folder)) '$each'];
+      return [for (final each in findNativePlugins(folder, 'macos')) '$each'];
     }
 
     test('with native code for macOS is a hint', () {
