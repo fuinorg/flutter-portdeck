@@ -17,8 +17,7 @@ the version in [`.fvmrc`](.fvmrc); see what it depends on and its limits on
 | [`packages/portdeck_api`](packages/portdeck_api) | for portlets: the messages, the description `portlet.json`, and the commands `check`, `build`, `key` and `sign` |
 | [`packages/portdeck`](packages/portdeck) | for apps: the portal and the inbox |
 | [`test_portal/`](test_portal) | runs one portlet alone |
-| [`requirements/`](requirements/README.md) | what Portdeck must do, its design, and [what the first version is proven to do](requirements/first-version.md) |
-| [`poc/`](poc/README.md) | the prototype it began with |
+| [`doc/`](doc/README.md) | how to make an app or a portlet, how it works inside, the decisions, and [what is proven](doc/proven.md) |
 
 ## License
 

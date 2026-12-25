@@ -43,12 +43,13 @@ Future<void> main() async {
 `dart run portdeck:check portal.json` checks it. The app needs `uses-material-design: true` in its `pubspec.yaml`, or its icons are
 boxes. The [example](https://github.com/fuinorg/flutter-portdeck/blob/main/example/README.md) is a whole app with two portlets.
 
-On Windows the runner of the app needs [two lines](https://github.com/fuinorg/flutter-portdeck/blob/main/packages/portdeck_api/windows/README.md#the-app).
+[Making an app](https://github.com/fuinorg/flutter-portdeck/blob/main/doc/apps.md) explains each field, updates, trust and what your
+runner has to do. On Windows the runner needs [two lines](https://github.com/fuinorg/flutter-portdeck/blob/main/packages/portdeck_api/windows/README.md#the-app).
 
 ## Before you use it
 
 - **App and portlets must be built with the same version of Flutter**, in release mode. Portdeck depends on internal parts of
   Flutter and is checked with the version in [`.fvmrc`](https://github.com/fuinorg/flutter-portdeck/blob/main/.fvmrc).
 - **A portlet has all rights of the person who runs the app.** Trust a key only if you trust its owner.
-- [What is proven, and what is not](https://github.com/fuinorg/flutter-portdeck/blob/main/requirements/first-version.md). On Linux and Windows no person has used it yet, only
+- [What is proven, and what is not](https://github.com/fuinorg/flutter-portdeck/blob/main/doc/proven.md). On Linux and Windows no person has used it yet, only
   automatic checks.

@@ -70,8 +70,9 @@ Load the skill from `.agents/skills/` before you start, not after.
 - **A change to the native side of one system is made on the others too, or its README names the difference.**
 - **`portdeck_api.h` exists twice**, in `packages/portdeck_api/macos/` and in
   `packages/portdeck/macos/portdeck/Sources/portdeck/`. Both are the same, and a change of the interface raises its version.
-- **What Portdeck must do is in `requirements/`**, and what is proven in `requirements/first-version.md`. A change that proves or
-  breaks something there changes that line in the same commit.
+- **What Portdeck does is in `doc/`**, and what of it is proven in `doc/proven.md`. A change of behavior changes its page in the same
+  commit, and one that proves or breaks something changes that line. What is planned is an issue on GitHub, not a
+  page; `doc/desktop.svg` alone shows some of it, with a dashed outline.
 - **The three packages for pub.dev have one version**: `packages/portdeck_api`, `packages/portdeck` and `test_portal`. A release
   raises it in each `pubspec.yaml` and in the two dependencies on `portdeck_api`, and names what is new in each `CHANGELOG.md`;
   `tool/release.sh` checks that. The tag `v<version>` on `main` then publishes them after a

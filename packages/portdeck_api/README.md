@@ -65,8 +65,8 @@ to you.
 A notification with `"urgency": "high"` also appears as one of the operating system, and a press on it leads to its entry in the
 inbox. The inbox does this; a portlet only sets the urgency.
 
-Whoever writes an inbox of their own sends the messages `alert` and `alertGone`, see
-[`AlertMessage`](https://github.com/fuinorg/flutter-portdeck/blob/main/packages/portdeck_api/lib/src/message/message.dart).
+[Making a portlet](https://github.com/fuinorg/flutter-portdeck/blob/main/doc/portlets.md) explains each part: links, menu, notifications,
+events, unsaved input, and an inbox of your own.
 
 ## Before you use it
 

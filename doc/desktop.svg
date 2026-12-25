@@ -1,0 +1,295 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1270" width="1600" height="1270" role="img" aria-labelledby="name about">
+  <title id="name">One window, many portlets</title>
+  <desc id="about">A sketch of the window: the portal draws the menu and the line above the page, a portlet draws the page. The
+    toolbar buttons stop, find, +, options and about, the button Refresh below the menu, and the status line are planned.</desc>
+
+  <!--
+    Written by hand. Each area is a group with an id and stands in the coordinates of the whole picture.
+    Blue is drawn by the portal, yellow by a portlet, a dashed outline is planned. When something planned is built, take the
+    class "planned" away.
+    Texts have no fixed width, so leave some room beside them: each system has another font.
+  -->
+
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans", "DejaVu Sans", Arial, sans-serif; font-size: 16px; fill: #1f2430; }
+
+    /* Areas */
+    .paper { fill: #fffdf6; }
+    .portal { fill: #cbe6f3; }
+    .portlet { fill: #ffe79a; }
+    .white { fill: #ffffff; }
+    .line { fill: none; stroke: #1f2430; stroke-width: 2; }
+    .frame { stroke: #1f2430; stroke-width: 2; }
+    .planned { fill: #f3f9fc; stroke: #5b6472; stroke-width: 2; stroke-dasharray: 7 5; }
+
+    /* Texts */
+    .title { font-size: 38px; font-weight: 700; }
+    .part { font-size: 26px; font-weight: 700; }
+    .head { font-size: 19px; font-weight: 700; }
+    .quiet { fill: #5b6472; }
+    .on-color { fill: #ffffff; font-weight: 700; }
+    .middle { text-anchor: middle; }
+    .end { text-anchor: end; }
+
+    /* Marks */
+    .accent { fill: none; stroke: #ee5d7c; stroke-width: 5; stroke-linecap: round; }
+    .number { fill: #c9335a; }
+    .selected { fill: #f6a3b5; stroke: #1f2430; stroke-width: 1.5; }
+    .button { fill: #1f7a74; stroke: #1f2430; stroke-width: 1.5; }
+    .bar { fill: #1f7a74; }
+    .icon { fill: none; stroke: #1f2430; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .icon-later { fill: none; stroke: #5b6472; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .log { fill: none; stroke: #8a8674; stroke-width: 3; stroke-linecap: round; }
+    .pointer { fill: none; stroke: #1f7a74; stroke-width: 2.5; marker-end: url(#tip); }
+  </style>
+
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M1 1 L9 5 L1 9" fill="none" stroke="#1f7a74" stroke-width="2"/>
+    </marker>
+  </defs>
+
+  <rect class="paper" width="1600" height="1270"/>
+
+  <g id="heading">
+    <text class="title middle" x="800" y="56">One window, many portlets</text>
+    <path class="accent" d="M500 76 H1100"/>
+  </g>
+
+  <g id="legend">
+    <rect class="portal frame" x="330" y="102" width="30" height="24"/>
+    <text x="372" y="120">drawn by the portal</text>
+    <rect class="portlet frame" x="640" y="102" width="30" height="24"/>
+    <text x="682" y="120">drawn by a portlet</text>
+    <rect class="planned" x="950" y="102" width="30" height="24"/>
+    <text x="992" y="120">planned, not drawn yet</text>
+  </g>
+
+  <!-- ==================== The window ==================== -->
+
+  <g id="window">
+    <rect class="white frame" x="330" y="150" width="940" height="650"/>
+    <text class="quiet middle" x="800" y="174">Workshop</text>
+    <circle class="line" cx="1192" cy="168" r="7"/>
+    <circle class="line" cx="1218" cy="168" r="7"/>
+    <circle class="line" cx="1244" cy="168" r="7"/>
+  </g>
+
+  <g id="title-line">
+    <rect class="portal frame" x="330" y="186" width="940" height="58"/>
+    <path id="back" class="icon" d="M372 215 H352 M360 207 L352 215 L360 223"/>
+    <path id="forward" class="icon" d="M392 215 H412 M404 207 L412 215 L404 223"/>
+    <text class="head" x="434" y="222">Build box</text>
+    <g id="help">
+      <circle class="icon" cx="1200" cy="215" r="12"/>
+      <text class="middle" x="1200" y="221">?</text>
+    </g>
+    <g id="settings">
+      <circle cx="1240" cy="215" r="11" fill="none" stroke="#1f2430" stroke-width="5" stroke-dasharray="4.32 4.32"/>
+      <circle class="icon" cx="1240" cy="215" r="8"/>
+      <circle class="icon" cx="1240" cy="215" r="2.5"/>
+    </g>
+  </g>
+
+  <g id="toolbar-planned">
+    <rect class="planned" x="916" y="194" width="250" height="42" rx="4"/>
+    <g id="stop">
+      <path d="M936 214 V206 M942 212 V202 M948 212 V202 M954 214 V205" fill="none" stroke="#ee5d7c" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M934 213 H956 L962 209 Q966 208 964 212 L956 224 Q953 228 948 228 H942 Q934 228 934 220 Z" fill="#ee5d7c"/>
+    </g>
+    <path id="find" class="icon-later" d="M1003 220 L1010 227 M1005 213 A8 8 0 1 1 989 213 A8 8 0 1 1 1005 213"/>
+    <path id="action-of-a-portlet" class="icon-later" d="M1032 204 H1054 V226 H1032 Z M1043 209 V221 M1037 215 H1049"/>
+    <path id="options" class="icon-later" d="M1080 208 H1102 M1080 215 H1102 M1080 222 H1102 M1087 205 V211 M1096 212 V218 M1085 219 V225"/>
+    <g id="about">
+      <circle class="icon-later" cx="1139" cy="215" r="11"/>
+      <path class="icon-later" d="M1139 214 V221 M1139 209 V209.1"/>
+    </g>
+  </g>
+
+  <g id="menu">
+    <rect class="portal frame" x="330" y="244" width="220" height="516"/>
+    <circle class="icon" cx="356" cy="276" r="8"/>
+    <text x="376" y="282">Orders</text>
+    <text class="end" x="506" y="282">3</text>
+    <circle class="icon" cx="356" cy="316" r="8"/>
+    <text x="376" y="322">Inbox</text>
+    <text class="end" x="506" y="322">2</text>
+
+    <path id="menu-line" class="line" d="M344 344 H536"/>
+
+    <circle class="icon" cx="356" cy="376" r="8"/>
+    <text x="376" y="382">Machines</text>
+    <text class="end" x="506" y="382">2</text>
+    <path class="icon" d="M518 373 L525 380 L532 373"/>
+    <rect class="selected" x="380" y="398" width="156" height="32"/>
+    <text x="394" y="420">Build box</text>
+    <text x="394" y="460">Laptop</text>
+    <circle class="icon" cx="356" cy="496" r="8"/>
+    <text x="376" y="502">Projects</text>
+    <text class="end" x="506" y="502">2</text>
+    <path class="icon" d="M521 489 L528 496 L521 503"/>
+  </g>
+
+  <g id="controls-planned">
+    <rect class="planned" x="356" y="700" width="168" height="40" rx="4"/>
+    <path class="icon-later" d="M396 714 A9 9 0 1 0 398 722 M397 707 V714 H390"/>
+    <text class="quiet" x="414" y="726">Refresh</text>
+  </g>
+
+  <g id="page">
+    <rect class="portlet frame" x="566" y="260" width="688" height="484"/>
+    <text class="head" x="588" y="294">Overview</text>
+
+    <text x="588" y="338">CPU</text>
+    <rect class="white frame" x="676" y="322" width="284" height="22"/>
+    <rect class="bar" x="677" y="323" width="172" height="20"/>
+    <text x="588" y="380">Memory</text>
+    <rect class="white frame" x="676" y="364" width="284" height="22"/>
+    <rect class="bar" x="677" y="365" width="108" height="20"/>
+    <text x="588" y="422">Disk</text>
+    <rect class="white frame" x="676" y="406" width="284" height="22"/>
+    <rect class="bar" x="677" y="407" width="222" height="20"/>
+
+    <path class="line" d="M588 458 H960"/>
+
+    <rect class="white frame" x="588" y="480" width="22" height="22"/>
+    <path class="icon" d="M593 491 L598 496 L606 485"/>
+    <text x="624" y="497">nightly build</text>
+    <rect class="white frame" x="588" y="520" width="22" height="22"/>
+    <path class="icon" d="M593 531 L598 536 L606 525"/>
+    <text x="624" y="537">unit tests</text>
+    <rect class="white frame" x="588" y="560" width="22" height="22"/>
+    <text x="624" y="577">backup</text>
+
+    <rect class="button" x="832" y="684" width="128" height="40" rx="4"/>
+    <text class="on-color middle" x="896" y="710">Restart</text>
+
+    <path class="line" d="M984 280 V724"/>
+    <text class="head" x="1006" y="294">Log</text>
+    <path class="log" d="M1006 334 H1196 M1006 372 H1138 M1006 410 H1172 M1006 448 H1102 M1006 486 H1184 M1006 524 H1148 M1006 562 H1078 M1006 600 H1170"/>
+  </g>
+
+  <g id="status-line-planned">
+    <rect class="planned" x="336" y="766" width="928" height="28"/>
+    <circle cx="356" cy="780" r="6" fill="#3f9d57"/>
+    <text class="quiet" x="372" y="786">Connected to 2 machines</text>
+    <text class="quiet" x="690" y="786">3 orders open</text>
+  </g>
+
+  <!-- ==================== What the parts are ==================== -->
+
+  <g id="about-menu">
+    <circle class="number" cx="46" cy="232" r="16"/><text class="on-color middle" x="46" y="238">1</text>
+    <text class="head" x="72" y="239">Menu</text>
+    <text x="30" y="272">one main item for each</text>
+    <text x="30" y="294">portlet, with icon and</text>
+    <text x="30" y="316">number. Items below</text>
+    <text x="30" y="338">it follow the data.</text>
+    <path class="pointer" d="M232 288 C270 288 300 296 324 312"/>
+  </g>
+
+  <g id="about-line">
+    <circle class="number" cx="46" cy="424" r="16"/><text class="on-color middle" x="46" y="430">2</text>
+    <text class="head" x="72" y="431">Line</text>
+    <text x="30" y="464">set by the app</text>
+    <path class="pointer" d="M160 458 C230 450 270 390 338 346"/>
+  </g>
+
+  <g id="about-controls">
+    <circle class="number" cx="46" cy="640" r="16"/><text class="on-color middle" x="46" y="646">3</text>
+    <text class="head" x="72" y="647">Controls</text>
+    <text x="30" y="680">belong to the app and</text>
+    <text x="30" y="702">send an event</text>
+    <text class="quiet" x="30" y="724">planned</text>
+    <path class="pointer" d="M160 698 C230 698 290 706 348 718"/>
+  </g>
+
+  <g id="about-toolbar">
+    <circle class="number" cx="1326" cy="190" r="16"/><text class="on-color middle" x="1326" y="196">4</text>
+    <text class="head" x="1352" y="197">Title and toolbar</text>
+    <text x="1310" y="230">back, forward, the title</text>
+    <text x="1310" y="252">of the page, help and</text>
+    <text x="1310" y="274">settings</text>
+    <text class="quiet" x="1310" y="304">planned: stop, a control;</text>
+    <text class="quiet" x="1310" y="326">find, options and about,</text>
+    <text class="quiet" x="1310" y="348">built in; +, an action of</text>
+    <text class="quiet" x="1310" y="370">a portlet</text>
+    <path class="pointer" d="M1304 226 C1294 224 1286 220 1276 216"/>
+  </g>
+
+  <g id="about-page">
+    <circle class="number" cx="1326" cy="448" r="16"/><text class="on-color middle" x="1326" y="454">5</text>
+    <text class="head" x="1352" y="455">Page area</text>
+    <text x="1310" y="488">belongs to exactly one</text>
+    <text x="1310" y="510">portlet. It alone decides</text>
+    <text x="1310" y="532">what it shows and how</text>
+    <text x="1310" y="554">it divides the area.</text>
+    <path class="pointer" d="M1304 484 C1290 484 1276 488 1260 498"/>
+  </g>
+
+  <g id="about-status-line">
+    <circle class="number" cx="1326" cy="700" r="16"/><text class="on-color middle" x="1326" y="706">6</text>
+    <text class="head" x="1352" y="707">Status line</text>
+    <text x="1310" y="740">each portlet may add a</text>
+    <text x="1310" y="762">short text</text>
+    <text class="quiet" x="1310" y="784">planned</text>
+    <path class="pointer" d="M1304 758 C1294 764 1286 770 1270 778"/>
+  </g>
+
+  <!-- ==================== For all portlets together ==================== -->
+
+  <g id="heading-together">
+    <text class="part middle" x="800" y="860">For all portlets together</text>
+    <path class="accent" d="M590 876 H1010"/>
+  </g>
+
+  <g id="inbox">
+    <rect class="portlet frame" x="270" y="904" width="480" height="236"/>
+    <text class="head" x="290" y="936">Inbox</text>
+
+    <rect class="white frame" x="290" y="950" width="440" height="36"/>
+    <circle cx="310" cy="968" r="7" fill="#d3324f"/>
+    <text x="328" y="974">Disk almost full</text>
+    <path class="icon" d="M700 964 L708 972 L716 964"/>
+
+    <text x="312" y="1014">Build box: 4 GB left</text>
+    <rect class="button" x="312" y="1030" width="120" height="36" rx="4"/>
+    <text class="on-color middle" x="372" y="1054">Clean up</text>
+    <path class="icon" d="M512 1002 L518 1008 L512 1014 M512 1034 L518 1040 L512 1046"/>
+    <text x="530" y="1014">Largest folders</text>
+    <text x="530" y="1046">What happens next</text>
+
+    <rect class="white frame" x="290" y="1084" width="440" height="36"/>
+    <circle cx="310" cy="1102" r="7" fill="#e39a1c"/>
+    <text x="328" y="1108">Order 4711 waits</text>
+    <path class="icon" d="M704 1094 L712 1102 L704 1110"/>
+  </g>
+
+  <g id="about-inbox">
+    <circle class="number" cx="286" cy="1176" r="16"/><text class="on-color middle" x="286" y="1182">7</text>
+    <text class="head" x="312" y="1183">Notifications in one list</text>
+    <text x="270" y="1216">a portlet that comes with Portdeck; each portlet</text>
+    <text x="270" y="1238">sends its text as Markdown</text>
+  </g>
+
+  <g id="question">
+    <rect class="portal frame" x="890" y="920" width="440" height="204"/>
+    <text class="head" x="914" y="956">Not saved yet</text>
+    <circle cx="922" cy="984" r="4" fill="#1f2430"/>
+    <text x="938" y="990">Order 4711</text>
+    <circle cx="922" cy="1012" r="4" fill="#1f2430"/>
+    <text x="938" y="1018">Settings of Build box</text>
+    <rect class="button" x="914" y="1056" width="120" height="40" rx="4"/>
+    <text class="on-color middle" x="974" y="1082">Save</text>
+    <rect class="white frame" x="1050" y="1056" width="120" height="40" rx="4"/>
+    <text class="middle" x="1110" y="1082">Discard</text>
+    <rect class="white frame" x="1186" y="1056" width="120" height="40" rx="4"/>
+    <text class="middle" x="1246" y="1082">Cancel</text>
+  </g>
+
+  <g id="about-question">
+    <circle class="number" cx="906" cy="1176" r="16"/><text class="on-color middle" x="906" y="1182">8</text>
+    <text class="head" x="932" y="1183">One question before leaving</text>
+    <text x="890" y="1216">for a change of page and for closing</text>
+  </g>
+</svg>
