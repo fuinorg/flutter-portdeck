@@ -1,7 +1,9 @@
 name: Release
 
 # A tag such as v1.2.3 publishes the three packages on pub.dev and makes a release on GitHub. pub.dev takes them only from a tag, and
-# only once the first version was published by hand and each package allows this repository with the pattern v{{version}}.
+# only once the first version was published by hand and each package allows this repository with the pattern v{{version}} and the
+# environment pub.dev. That environment needs required reviewers in the settings of the repository: GitHub makes a missing one by
+# itself, without any.
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
@@ -48,6 +50,7 @@ jobs:
     needs: pack
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    environment: pub.dev # waits until a reviewer named there has approved; pub.dev refuses a run without it
     permissions:
       id-token: write # pub.dev knows the repository by it; no secret is stored
     steps:

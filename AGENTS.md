@@ -74,4 +74,5 @@ Load the skill from `.agents/skills/` before you start, not after.
   breaks something there changes that line in the same commit.
 - **The three packages for pub.dev have one version**: `packages/portdeck_api`, `packages/portdeck` and `test_portal`. A release
   raises it in each `pubspec.yaml` and in the two dependencies on `portdeck_api`, and names what is new in each `CHANGELOG.md`;
-  `tool/release.sh` checks that. The tag `v<version>` on `main` then publishes them, see `.github/workflows/release.yml`.
+  `tool/release.sh` checks that. The tag `v<version>` on `main` then publishes them after a
+  reviewer has approved it on GitHub, see `.github/workflows/release.yml`.
