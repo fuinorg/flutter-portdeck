@@ -6,12 +6,19 @@
 #include <flutter/standard_method_codec.h>
 #include <windows.h>
 #include <commctrl.h>
+#include <notificationactivationcallback.h>
+#include <roapi.h>
 #include <shellapi.h>
 #include <wincodec.h>
+#include <windows.data.xml.dom.h>
+#include <windows.ui.notifications.h>
 #include <wrl/client.h>
+#include <wrl/implements.h>
+#include <wrl/wrappers/corewrappers.h>
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -24,6 +31,9 @@ namespace {
 using flutter::EncodableMap;
 using flutter::EncodableValue;
 using Microsoft::WRL::ComPtr;
+using Microsoft::WRL::Wrappers::HStringReference;
+namespace toast = ABI::Windows::UI::Notifications;
+namespace xml = ABI::Windows::Data::Xml::Dom;
 using Result = std::unique_ptr<flutter::MethodResult<EncodableValue>>;
 using Fault = std::optional<std::string>;  // what went wrong, or nothing
 
@@ -163,6 +173,173 @@ HICON Icon(const std::wstring& file, int size) {
   return made;
 }
 
+// ---- Notifications of Windows
+
+using Pressed = std::function<void(const std::string& name)>;
+template <typename Interface>
+using Implements = Microsoft::WRL::RuntimeClass<Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>, Interface>;
+
+// What Windows calls when the person presses one, on the thread of the window.
+class Press : public Implements<INotificationActivationCallback> {
+ public:
+  explicit Press(Pressed pressed) : pressed_(std::move(pressed)) {}
+  IFACEMETHODIMP Activate(LPCWSTR, LPCWSTR launch, const NOTIFICATION_USER_INPUT_DATA*, ULONG) override {
+    if (launch) pressed_(Narrow(launch));
+    return S_OK;
+  }
+
+ private:
+  Pressed pressed_;
+};
+
+class PressFactory : public Implements<IClassFactory> {
+ public:
+  explicit PressFactory(Pressed pressed) : pressed_(std::move(pressed)) {}
+  IFACEMETHODIMP CreateInstance(IUnknown* outer, REFIID what, void** made) override {
+    if (outer) return CLASS_E_NOAGGREGATION;
+    return Microsoft::WRL::Make<Press>(pressed_).CopyTo(what, made);
+  }
+  IFACEMETHODIMP LockServer(BOOL) override { return S_OK; }
+
+ private:
+  Pressed pressed_;
+};
+
+// A text for XML, without the control characters it cannot hold.
+std::wstring Escaped(const std::wstring& text) {
+  std::wstring out;
+  for (const wchar_t each : text) {
+    if (each == L'&') out += L"&amp;";
+    else if (each == L'<') out += L"&lt;";
+    else if (each == L'>') out += L"&gt;";
+    else if (each == L'"') out += L"&quot;";
+    else if (each == L'\n' || each == L'\r' || each == L'\t') out += L"&#" + std::to_wstring(static_cast<int>(each)) + L";";
+    else if (each >= L' ' && each < 0xFFFE) out += each;
+    else out += L' ';
+  }
+  return out;
+}
+
+// Shows them for an app that was not installed. Windows knows such an app by a key in the registry with its name and the class
+// it calls for a press.
+class Toasts {
+ public:
+  Toasts(std::string id, Pressed pressed) : id_(Wide(id)), pressed_(std::move(pressed)) {}
+
+  // Those left would lead nowhere any more.
+  ~Toasts() {
+    // The runner Flutter makes has given up COM by now.
+    const HRESULT ready = RoInitialize(RO_INIT_SINGLETHREADED);
+    {
+      ComPtr<toast::IToastNotificationHistory> history;
+      if (any_ && SUCCEEDED(History(history))) history->ClearWithId(HStringReference(id_.c_str()).Get());
+    }
+    if (registered_) CoRevokeClassObject(registered_);
+    if (SUCCEEDED(ready)) RoUninitialize();
+  }
+
+  Fault Show(const std::string& name, const std::string& title, const std::string& text, const std::wstring& app,
+             const std::wstring& icon) {
+    HRESULT done = Register(app, icon);
+    ComPtr<toast::IToastNotifier> notifier;
+    if (SUCCEEDED(done)) done = Show(name, title, text, notifier);
+    if (FAILED(done)) return Words(static_cast<DWORD>(done));
+    any_ = true;
+    // Windows takes it all the same, and knows the app only by now.
+    toast::NotificationSetting setting = toast::NotificationSetting_Enabled;
+    if (SUCCEEDED(notifier->get_Setting(&setting)) && setting != toast::NotificationSetting_Enabled) {
+      return "the settings of Windows do not allow it";
+    }
+    return std::nullopt;
+  }
+
+  Fault End(const std::string& name) {
+    ComPtr<toast::IToastNotificationHistory> history;
+    HRESULT done = any_ ? History(history) : S_OK;
+    if (history) {
+      done = history->RemoveGroupedTagWithId(HStringReference(Tag(name).c_str()).Get(), HStringReference(kGroup).Get(),
+                                             HStringReference(id_.c_str()).Get());
+    }
+    if (FAILED(done)) return Words(static_cast<DWORD>(done));
+    return std::nullopt;
+  }
+
+ private:
+  static constexpr wchar_t kGroup[] = L"portdeck";
+
+  // Windows takes at most 64 letters.
+  static std::wstring Tag(const std::string& name) { return std::to_wstring(std::hash<std::string>{}(name)); }
+
+  HRESULT Register(const std::wstring& app, const std::wstring& icon) {
+    if (registered_) return S_OK;
+    const std::wstring key = L"Software\\Classes\\AppUserModelId\\" + id_;
+    auto set = [&](const wchar_t* name, const std::wstring& value) {
+      return HRESULT_FROM_WIN32(RegSetKeyValueW(HKEY_CURRENT_USER, key.c_str(), name, REG_SZ, value.c_str(),
+                                                static_cast<DWORD>((value.size() + 1) * sizeof(wchar_t))));
+    };
+    // The same class each time: Windows may remember it.
+    wchar_t text[39];
+    DWORD size = sizeof text;
+    CLSID type;
+    HRESULT done = S_OK;
+    if (RegGetValueW(HKEY_CURRENT_USER, key.c_str(), L"CustomActivator", RRF_RT_REG_SZ, nullptr, text, &size) ||
+        FAILED(CLSIDFromString(text, &type))) {
+      done = CoCreateGuid(&type);
+      if (SUCCEEDED(done) && StringFromGUID2(type, text, ARRAYSIZE(text)) == 0) done = E_FAIL;
+      if (SUCCEEDED(done)) done = set(L"CustomActivator", text);
+    }
+    if (SUCCEEDED(done)) done = set(L"DisplayName", app);
+    if (SUCCEEDED(done) && !icon.empty()) done = set(L"IconUri", icon);
+    if (FAILED(done)) return done;
+    return CoRegisterClassObject(type, Microsoft::WRL::Make<PressFactory>(pressed_).Get(), CLSCTX_LOCAL_SERVER,
+                                 REGCLS_MULTIPLEUSE, &registered_);
+  }
+
+  HRESULT Show(const std::string& name, const std::string& title, const std::string& text,
+               ComPtr<toast::IToastNotifier>& notifier) {
+    const std::wstring content = L"<toast launch=\"" + Escaped(Wide(name)) +
+                                 L"\"><visual><binding template=\"ToastGeneric\"><text>" + Escaped(Wide(title)) +
+                                 L"</text><text>" + Escaped(Wide(text)) + L"</text></binding></visual></toast>";
+    const std::wstring tag = Tag(name);
+    ComPtr<IInspectable> made;
+    ComPtr<xml::IXmlDocument> document;
+    ComPtr<xml::IXmlDocumentIO> loader;
+    ComPtr<toast::IToastNotificationManagerStatics> manager;
+    ComPtr<toast::IToastNotificationFactory> factory;
+    ComPtr<toast::IToastNotification> one;
+    ComPtr<toast::IToastNotification2> named;
+    HRESULT done = RoActivateInstance(HStringReference(RuntimeClass_Windows_Data_Xml_Dom_XmlDocument).Get(), &made);
+    if (SUCCEEDED(done)) done = made.As(&loader);
+    if (SUCCEEDED(done)) done = loader->LoadXml(HStringReference(content.c_str()).Get());
+    if (SUCCEEDED(done)) done = made.As(&document);
+    if (SUCCEEDED(done)) done = Factory(RuntimeClass_Windows_UI_Notifications_ToastNotification, factory);
+    if (SUCCEEDED(done)) done = factory->CreateToastNotification(document.Get(), &one);
+    if (SUCCEEDED(done)) done = one.As(&named);
+    if (SUCCEEDED(done)) done = named->put_Tag(HStringReference(tag.c_str()).Get());
+    if (SUCCEEDED(done)) done = named->put_Group(HStringReference(kGroup).Get());
+    if (SUCCEEDED(done)) done = Factory(RuntimeClass_Windows_UI_Notifications_ToastNotificationManager, manager);
+    if (SUCCEEDED(done)) done = manager->CreateToastNotifierWithId(HStringReference(id_.c_str()).Get(), &notifier);
+    if (SUCCEEDED(done)) done = notifier->Show(one.Get());
+    return done;
+  }
+
+  static HRESULT History(ComPtr<toast::IToastNotificationHistory>& history) {
+    ComPtr<toast::IToastNotificationManagerStatics2> manager;
+    const HRESULT done = Factory(RuntimeClass_Windows_UI_Notifications_ToastNotificationManager, manager);
+    return FAILED(done) ? done : manager->get_History(&history);
+  }
+
+  template <typename Interface>
+  static HRESULT Factory(const wchar_t* name, ComPtr<Interface>& factory) {
+    return RoGetActivationFactory(HStringReference(name, static_cast<unsigned>(wcslen(name))).Get(), IID_PPV_ARGS(&factory));
+  }
+
+  std::wstring id_;
+  Pressed pressed_;
+  DWORD registered_ = 0;
+  bool any_ = false;
+};
+
 class PortdeckPlugin : public flutter::Plugin {
  public:
   explicit PortdeckPlugin(flutter::PluginRegistrarWindows* registrar)
@@ -182,6 +359,7 @@ class PortdeckPlugin : public flutter::Plugin {
   // The app ends. A library stays loaded even now.
   ~PortdeckPlugin() override {
     ending_ = true;
+    toasts_ = nullptr;
     registrar_->UnregisterTopLevelWindowProcDelegate(delegate_);
     for (auto& [name, loaded] : loaded_) {
       if (loaded->taker) RemoveWindowSubclass(loaded->taker, Watching, kSubclass);
@@ -318,7 +496,12 @@ class PortdeckPlugin : public flutter::Plugin {
     const std::string& method = call.method_name();
     if (method == "load") return answer(Load(text("id"), text("folder"), text("library"), text("data")));
     if (method == "browse") return answer(Browse(text("url")));
-    if (method == "showApp") return answer(ShowApp(text("name"), has("icon") ? text("icon") : std::string()));
+    if (method == "showApp") return answer(ShowApp(text("id"), text("name"), has("icon") ? text("icon") : std::string()));
+    if (method == "alert") {
+      if (!toasts_) return answer("the app has no name yet");
+      return answer(toasts_->Show(text("name"), text("title"), text("text"), app_, app_icon_));
+    }
+    if (method == "endAlert") return answer(toasts_ ? toasts_->End(text("name")) : std::nullopt);
     const auto found = loaded_.find(text("id"));
     if (found == loaded_.end()) return answer("the portlet is not loaded");
     Loaded& loaded = *found->second;
@@ -478,7 +661,10 @@ class PortdeckPlugin : public flutter::Plugin {
   }
 
   // The file of the program keeps its icon; only the window, and with it the taskbar, can change while the app runs.
-  Fault ShowApp(const std::string& name, const std::string& icon) {
+  Fault ShowApp(const std::string& id, const std::string& name, const std::string& icon) {
+    app_ = Wide(name);
+    app_icon_ = WidePath(icon);
+    toasts_ = std::make_unique<Toasts>(id, [this](const std::string& alert) { AlertPressed(alert); });
     HWND window = GetAncestor(portal_, GA_ROOT);
     if (!portal_ || window == portal_) return "the app has no window";
     SetWindowTextW(window, Wide(name).c_str());
@@ -500,6 +686,15 @@ class PortdeckPlugin : public flutter::Plugin {
     return std::nullopt;
   }
 
+  void AlertPressed(const std::string& name) {
+    if (ending_) return;
+    HWND window = GetAncestor(portal_, GA_ROOT);
+    if (IsIconic(window)) ShowWindow(window, SW_RESTORE);
+    SetForegroundWindow(window);
+    channel_.InvokeMethod("alertPressed", std::make_unique<EncodableValue>(
+                                              EncodableMap{{EncodableValue("name"), EncodableValue(name)}}));
+  }
+
   flutter::PluginRegistrarWindows* registrar_;
   flutter::MethodChannel<EncodableValue> channel_;
   int delegate_ = 0;
@@ -508,6 +703,8 @@ class PortdeckPlugin : public flutter::Plugin {
   std::map<HWND, Loaded*> watched_;  // the views, with null for the portal's
   Loaded* keyboard_ = nullptr;       // the portlet that has it, or null for the portal
   HICON icons_[2] = {};              // ICON_SMALL and ICON_BIG
+  std::wstring app_, app_icon_;      // the name of the app, and its picture
+  std::unique_ptr<Toasts> toasts_;
   bool leaving_ = false;             // whether the portal has agreed to the closing of the window
   bool ending_ = false;
 };

@@ -60,6 +60,14 @@ signed with a key it trusts, since a portlet has all rights of the person who ru
 a link can stand in a notification or in the history, and a person follows it without expecting more. Nothing checks this; it is up
 to you.
 
+## What is urgent
+
+A notification with `"urgency": "high"` also appears as one of the operating system, and a press on it leads to its entry in the
+inbox. The inbox does this; a portlet only sets the urgency.
+
+Whoever writes an inbox of their own sends the messages `alert` and `alertGone`, see
+[`AlertMessage`](https://github.com/fuinorg/flutter-portdeck/blob/main/packages/portdeck_api/lib/src/message/message.dart).
+
 ## Before you use it
 
 - **Portlet and app must be built with the same version of Flutter**, in release mode. Portdeck depends on internal parts of

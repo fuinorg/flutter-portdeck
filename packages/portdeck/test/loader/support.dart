@@ -58,7 +58,24 @@ class FakeNative implements NativePortlets {
   Future<void> browse(Uri url) async => calls.add('browse $url');
 
   @override
-  Future<void> showApp({required String name, String? icon}) async => calls.add('app $name $icon');
+  Future<void> showApp({required String id, required String name, String? icon}) async => calls.add('app $name $icon');
+
+  /// What the operating system shows, by name, and why it does not.
+  final alerts = <String, (String title, String text)>{};
+  String? noAlerts;
+  late void Function(String name) pressAlert;
+
+  @override
+  set alertPressed(void Function(String name) pressed) => pressAlert = pressed;
+
+  @override
+  Future<void> alert({required String name, required String title, required String text}) async {
+    if (noAlerts case final why?) throw NativeFailure(why);
+    alerts[name] = (title, text);
+  }
+
+  @override
+  Future<void> endAlert(String name) async => alerts.remove(name);
 
   @override
   set heard(void Function(String id, String json) heard) => tell = heard;

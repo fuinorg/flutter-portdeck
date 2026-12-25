@@ -59,7 +59,7 @@ its own. An app takes the portlets it wants and gets one menu, one look, one lis
 
 ## First version
 
-R1, R2, R3, R4, R5 and R14, with R6.6, R6.7, R7.2, R9.1 and R10.1, the example and the test portal, on macOS first. R5.11 is postponed. Services and further
+R1, R2, R3, R4, R5 and R14, with R6.6, R6.7, R7.2, R9.1 and R10.1, the example and the test portal, on macOS first. Services and further
 platforms follow.
 
 ## Packages

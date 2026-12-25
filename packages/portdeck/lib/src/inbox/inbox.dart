@@ -8,6 +8,7 @@ import 'package:portdeck_api/portlet.dart';
 
 import 'inbox_list.dart';
 import 'inbox_view.dart';
+import 'note_text.dart';
 
 const inboxId = 'org.fuin.portdeck.inbox';
 
@@ -32,10 +33,29 @@ const _description =
   ]
 }""";
 
+/// The portal shows a place on a page each time, also if the page is there already.
+const _again = '?again';
+
 Widget _start(PortalLink portal) {
   final list = InboxList(log: (text) => debugPrint('Inbox: $text'));
   portal.onMessage = (message) {
-    if (message case EventMessage(:final event)) list.receive(event);
+    switch (message) {
+      case EventMessage(:final event):
+        list.receive(event);
+      // Not only when the address changes: the person may have folded the notification since.
+      case ViewMessage(:final address?) || ShowMessage(:final address):
+        final text = '$address';
+        if (!text.endsWith(_again)) {
+          portal.send(PlaceMessage(address: address, title: 'Inbox'));
+          if (address.what != 'all') list.unfold(address.what);
+          return;
+        }
+        final plain = text.substring(0, text.length - _again.length);
+        portal.send(PlaceMessage(address: Address.tryParse(plain)!, title: 'Inbox'));
+        // Not `what`: the number of a notification may have a question mark in it.
+        list.unfold(plain.substring('${address.kind}:'.length));
+      default:
+    }
   };
 
   var told = 0;
@@ -46,11 +66,22 @@ Widget _start(PortalLink portal) {
     portal.send(ValueMessage(name: 'open', value: open == 0 ? null : open));
   });
 
-  portal.shown.addListener(() {
-    final address = portal.shown.value.address;
-    if (address == null) return;
-    portal.send(PlaceMessage(address: address, title: 'Inbox'));
-    if (address.what != 'all') list.unfold(address.what);
+  final alerted = <String>{};
+  list.addListener(() {
+    final urgent = {
+      for (final each in list.entries)
+        if (each.note.urgency == Urgency.high) each.name: each.note,
+    };
+    for (final MapEntry(key: name, value: note) in urgent.entries) {
+      // Once, not at each change: a number in it may change every second.
+      if (!alerted.add(name)) continue;
+      final address = Address.tryParse('inbox:$name$_again')!;
+      portal.send(AlertMessage(name: name, title: note.title, text: firstWords(note.text), address: address));
+    }
+    for (final name in alerted.difference(urgent.keys.toSet())) {
+      alerted.remove(name);
+      portal.send(AlertGoneMessage(name: name));
+    }
   });
 
   return InboxView(

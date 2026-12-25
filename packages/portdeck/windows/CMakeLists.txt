@@ -12,6 +12,7 @@ target_include_directories(${PLUGIN_NAME} INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}
 # portdeck_api.h lies with the plugin for macOS; there is one in each package.
 target_include_directories(${PLUGIN_NAME} PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/../macos/portdeck/Sources/portdeck")
-target_link_libraries(${PLUGIN_NAME} PRIVATE flutter flutter_wrapper_plugin comctl32 ole32 shell32 windowscodecs)
+target_link_libraries(${PLUGIN_NAME} PRIVATE flutter flutter_wrapper_plugin comctl32 ole32 runtimeobject shell32
+  windowscodecs)
 
 set(portdeck_bundled_libraries "" PARENT_SCOPE)

@@ -88,7 +88,16 @@ class BuiltInPortlets extends ChangeNotifier implements NativePortlets {
   Future<void> browse(Uri url) async {}
 
   @override
-  Future<void> showApp({required String name, String? icon}) async {}
+  Future<void> showApp({required String id, required String name, String? icon}) async {}
+
+  @override
+  Future<void> alert({required String name, required String title, required String text}) async {}
+
+  @override
+  Future<void> endAlert(String name) async {}
+
+  @override
+  set alertPressed(void Function(String name) pressed) {}
 }
 
 /// The opened views of the portlets built into the app, one above the other. A hidden one keeps its state and draws nothing.

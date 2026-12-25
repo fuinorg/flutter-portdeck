@@ -288,6 +288,42 @@ final class BrowseMessage extends PortletMessage {
   Map<String, Object?> get fields => {'url': '$url'};
 }
 
+/// `alert`: tell the person in a notification of the operating system, also while the app is not in front. A press on it brings the
+/// app to the front and leads to [address], which the portlet has to open itself. Another one with the same [name] takes its place.
+///
+/// It is meant for an inbox. Any other portlet sends a `Note` with a high urgency, and the inbox does the rest.
+final class AlertMessage extends PortletMessage {
+  const AlertMessage({required this.name, required this.title, this.text = '', required this.address});
+  final String name;
+
+  /// Both as they are, without Markdown.
+  final String title, text;
+  final Address address;
+
+  @override
+  String get type => 'alert';
+
+  @override
+  Map<String, Object?> get fields => {
+    'name': name,
+    'title': title,
+    if (text.isNotEmpty) 'text': text,
+    'address': '$address',
+  };
+}
+
+/// `alertGone`: the reason of an [AlertMessage] is gone; the operating system takes it away.
+final class AlertGoneMessage extends PortletMessage {
+  const AlertGoneMessage({required this.name});
+  final String name;
+
+  @override
+  String get type => 'alertGone';
+
+  @override
+  Map<String, Object?> get fields => {'name': name};
+}
+
 /// `place`: what is shown now, for the history and the title.
 final class PlaceMessage extends PortletMessage {
   const PlaceMessage({required this.address, required this.title});
@@ -442,6 +478,19 @@ final _fromPortlet = <String, PortletMessage? Function(FieldReader)>{
     final url = text == null ? null : webAddress(text);
     if (text != null && url == null) from.fault('url', 'must begin with https:// or http://');
     return url == null ? null : BrowseMessage(url: url);
+  },
+  'alert': (from) {
+    final name = from.text('name', needed: true);
+    final title = from.text('title', needed: true);
+    final text = from.text('text') ?? '';
+    final address = _address(from, 'address');
+    if (name == null || title == null || address == null) return null;
+    return AlertMessage(name: name, title: title, text: text, address: address);
+  },
+  'alertGone': (from) {
+    final name = from.text('name', needed: true);
+    if (name == null) return null;
+    return AlertGoneMessage(name: name);
   },
   'place': (from) {
     final address = _address(from, 'address');

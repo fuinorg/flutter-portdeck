@@ -1,5 +1,13 @@
 import Cocoa
 import FlutterMacOS
+import UserNotifications
+
+/// Stands in for what macOS hands over when the person presses a notification; an app cannot make one itself.
+class Press: NSObject {
+  @objc let notification: UNNotification
+  @objc let actionIdentifier = UNNotificationDefaultActionIdentifier
+  init(_ notification: UNNotification) { self.notification = notification }
+}
 
 /// Takes the place of the runner's own in the check. It lets Dart click and type: the events go to the window as those of the
 /// system do, so the check needs neither the pointer nor the keyboard of the person, and also works behind a locked screen.
@@ -16,7 +24,30 @@ class AppDelegate: FlutterAppDelegate {
   override func applicationDidFinishLaunching(_ notification: Notification) {
     guard let window = mainFlutterWindow, let portal = window.contentViewController as? FlutterViewController else { return }
     let channel = FlutterMethodChannel(name: "check/input", binaryMessenger: portal.engine.binaryMessenger)
+    // Quiet ones need no answer of the person.
+    let center = UNUserNotificationCenter.current()
+    if ProcessInfo.processInfo.environment["PORTDECK_CHECK"] != nil {
+      center.requestAuthorization(options: [.alert, .provisional]) { _, _ in }
+    }
     channel.setMethodCallHandler { call, result in
+      if call.method == "alerts" || call.method == "pressAlert" {
+        center.getDeliveredNotifications { shown in
+          DispatchQueue.main.async {
+            if call.method == "alerts" {
+              result(shown.map { "\($0.request.content.title): \($0.request.content.body)" })
+              return
+            }
+            if let name = (call.arguments as? [String])?.last,
+              let pressed = shown.first(where: { $0.request.identifier == name })
+            {
+              center.delegate?.userNotificationCenter?(
+                center, didReceive: unsafeBitCast(Press(pressed), to: UNNotificationResponse.self), withCompletionHandler: {})
+            }
+            result(nil)
+          }
+        }
+        return
+      }
       if call.method == "app" {
         result([window.title, self.middle(NSApp.applicationIconImage)])
         return

@@ -26,8 +26,8 @@ case $(uname -s) in
     edit() { sed -i "$@"; }
     launch() { setsid -f "$(program "$1" "$2")" >/dev/null 2>&1; }
     add_input() { cp "$root/packages/portdeck/check/main.cc" "$1/linux/runner/"; }
-    # Its keys do not go through the input method of the person.
-    checked() { GTK_IM_MODULE=gtk-im-context-simple "$@"; }
+    # Its keys do not go through the input method of the person, and its notifications not to their desktop.
+    checked() { GTK_IM_MODULE=gtk-im-context-simple dbus-run-session -- "$@"; }
     ;;
   *) echo "The scripts run on macOS and Linux only, not on $(uname -s)." >&2; exit 1 ;;
 esac

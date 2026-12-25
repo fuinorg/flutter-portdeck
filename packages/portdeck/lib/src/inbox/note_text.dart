@@ -72,6 +72,17 @@ class _NoteTextState extends State<NoteText> {
   );
 }
 
+/// The first paragraph of a Markdown text in plain words, for where nothing else can be shown.
+String firstWords(String text) {
+  final blocks = md.Document(encodeHtml: false).parse(text).whereType<md.Element>();
+  // A table is a paragraph here.
+  final first = blocks.where((each) => each.tag == 'p' && !each.textContent.startsWith('|')).firstOrNull;
+  return (first?.textContent ?? '')
+      .replaceAllMapped(RegExp(':([a-z0-9_]+):'), (match) => portalIcons.containsKey(match[1]) ? '' : match[0]!)
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+}
+
 /// `:warning:`, for names of the list alone.
 class _IconSyntax extends md.InlineSyntax {
   _IconSyntax() : super(r':([a-z0-9_]+):');

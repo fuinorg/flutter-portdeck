@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:portdeck/portdeck.dart';
+import 'package:portdeck/src/inbox/note_text.dart';
 import 'package:portdeck_api/portdeck_api.dart';
 
 import '../loader/support.dart';
@@ -193,6 +194,9 @@ void main() {
     await openInbox(tester, '$machines/n0');
     expect(find.textContaining('Details of', findRichText: true), findsOneWidget);
     expect(tester.getBottomLeft(find.text('Number 0')).dy, lessThan(600), reason: 'it is in view');
+    await press(tester, 'Number 0');
+    await openInbox(tester, '$machines/n0?top');
+    expect(find.textContaining('Details of', findRichText: true), findsOneWidget, reason: 'a place on it does no harm');
     await openInbox(tester, '$machines/later');
     await notify(tester, 'later', const Note(title: 'Later', text: 'Details that came'));
     expect(find.textContaining('Details that came', findRichText: true), findsOneWidget);
@@ -259,6 +263,87 @@ void main() {
     await publish(tester, Note.goneEvent(source: 'org.a.other', subject: 'a'));
     expect(find.text('A'), findsOneWidget);
     expect(log.last, contains('it names "org.a.other" as its source'));
+  });
+
+  group('the operating system', () {
+    const name = '$inboxId/$machines/disk';
+
+    testWidgets('shows an urgent one once, until it is gone or not urgent any more', (tester) async {
+      await start(tester);
+      await notify(tester, 'plain', const Note(title: 'Plain'));
+      expect(native.alerts, isEmpty);
+      await notify(tester, 'disk', disk);
+      expect(native.alerts, {name: ('Disk almost full', 'Build box has only 4 GB left. Show the disk')});
+      native.alerts.clear();
+      await notify(tester, 'disk', const Note(title: 'Disk full', urgency: Urgency.high));
+      expect(native.alerts, isEmpty, reason: 'the person knows already');
+      await notify(tester, 'disk', const Note(title: 'Disk half full'));
+      await notify(tester, 'disk', disk);
+      expect(native.alerts, hasLength(1), reason: 'it became urgent anew');
+      await publish(tester, Note.goneEvent(source: machines, subject: 'disk'));
+      expect(native.alerts, isEmpty);
+    });
+
+    testWidgets('leads to the opened entry, also the second time', (tester) async {
+      await start(tester);
+      await notify(tester, 'disk', disk);
+      expect(core.pages.current, isNull);
+      final details = find.textContaining('4 GB left', findRichText: true);
+      for (final each in ['first', 'second']) {
+        native.pressAlert(name);
+        await tester.pumpAndSettle();
+        expect(native.alerts, isEmpty);
+        expect(core.pages.current!.id, inboxId);
+        expect('${core.pages.address}', 'inbox:$machines/disk');
+        expect(details, findsOneWidget, reason: each);
+        await press(tester, 'Disk almost full');
+        expect(details, findsNothing);
+        await notify(tester, 'disk', const Note(title: 'Disk almost full'));
+        await notify(tester, 'disk', disk);
+      }
+    });
+
+    testWidgets('leads to one with a question mark in its number', (tester) async {
+      await start(tester);
+      await notify(tester, 'a?b', disk);
+      native.pressAlert('$inboxId/$machines/a?b');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('4 GB left', findRichText: true), findsOneWidget);
+    });
+
+    testWidgets('a press on one that is gone does nothing', (tester) async {
+      await start(tester);
+      await notify(tester, 'disk', disk);
+      await publish(tester, Note.goneEvent(source: machines, subject: 'disk'));
+      native.pressAlert(name);
+      await tester.pumpAndSettle();
+      expect(core.pages.current, isNull);
+    });
+
+    testWidgets('that shows none is named once', (tester) async {
+      await start(tester);
+      native.noAlerts = 'the person does not want any';
+      await notify(tester, '1', disk);
+      await notify(tester, '2', disk);
+      expect(log, ['The operating system does not show what is urgent: the person does not want any']);
+    });
+
+    testWidgets('leads to no page of another portlet', (tester) async {
+      await start(tester);
+      final address = Address.tryParse('inbox:all')!;
+      native.tell(machines, AlertMessage(name: 'a', title: 'A', address: address).encode());
+      await tester.pumpAndSettle();
+      expect(native.alerts, isEmpty);
+      expect(log.single, contains('may not show an alert that leads to "inbox:all"'));
+    });
+
+    test('gets the first words without Markdown', () {
+      expect(
+        firstWords('# Title\n\n| a |\n|---|\n\n:warning: **4 GB** left\non `m7`, [see](a:b).\n\nMore'),
+        '4 GB left on m7, see.',
+      );
+      expect(firstWords(''), '');
+    });
   });
 
   testWidgets('an app without the inbox runs, and the portlets need no change', (tester) async {

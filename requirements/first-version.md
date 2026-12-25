@@ -62,7 +62,7 @@ has looked at the app there. What was tried by hand below was tried on macOS.
 | R5.1, R5.6, R5.10 | App | `example`: a notification of a loaded portlet arrives, its button reaches the portlet, which takes it away. Test: `inbox_test` |
 | R5.2 | Test | `inbox_test`: an app without it runs. Gap: an inbox of an app's own was not tried |
 | R5.3, R5.4, R5.5, R5.7, R5.8, R5.9 | Test | `inbox_test`. Gap: that a browser really opens for a link to the internet |
-| R5.11 | Gap | postponed |
+| R5.11 | App | `check`: one appears, is taken away with its reason and leads to its entry. The press is made by the check, not by a hand; on Linux a stand-in for the desktop shows it. Test: `inbox_test` |
 
 ## The others
 

@@ -1,6 +1,7 @@
 // The native side of the portal: loads the library of each portlet, passes messages on, and places the views.
 #import "portdeck/PortdeckPlugin.h"
 #import <Cocoa/Cocoa.h>
+#import <UserNotifications/UserNotifications.h>
 #include <dlfcn.h>
 #include <objc/runtime.h>
 #include "portdeck_api.h"
@@ -111,6 +112,9 @@ static BOOL StaysInCharge() {
 }
 @end
 
+@interface PortdeckPlugin () <UNUserNotificationCenterDelegate>
+@end
+
 @implementation PortdeckPlugin {
   NSObject<FlutterPluginRegistrar>* _registrar;
   FlutterMethodChannel* _channel;
@@ -118,6 +122,7 @@ static BOOL StaysInCharge() {
   PortdeckWindowDelegate* _closing;
   NSWindow* _window;    // whose keyboard is watched
   NSString* _keyboard;  // the portlet that has it, or nil for the portal
+  NSMutableSet<NSString*>* _alerts;  // the notifications of macOS shown
 }
 
 + (void)registerWithRegistrar:(NSObject<FlutterPluginRegistrar>*)registrar {
@@ -125,6 +130,7 @@ static BOOL StaysInCharge() {
   PortdeckPlugin* plugin = [[PortdeckPlugin alloc] init];
   plugin->_registrar = registrar;
   plugin->_loaded = [NSMutableDictionary dictionary];
+  plugin->_alerts = [NSMutableSet set];
   plugin->_channel = [FlutterMethodChannel methodChannelWithName:@"portdeck/portlets" binaryMessenger:registrar.messenger];
   [registrar addMethodCallDelegate:plugin channel:plugin->_channel];
   plugin->_closing = [[PortdeckWindowDelegate alloc] init];
@@ -143,6 +149,8 @@ static BOOL StaysInCharge() {
 - (void)appEnds:(NSNotification*)notification {
   [_window removeObserver:self forKeyPath:@"firstResponder"];
   _window = nil;
+  // A press could not lead anywhere any more.
+  if (_alerts.count > 0) [self endAlerts:_alerts.allObjects];
   for (PortdeckLoaded* each in _loaded.allValues) {
     if (each.portlet) each.api->close(each.portlet);
     each.portlet = nullptr;
@@ -166,6 +174,15 @@ static BOOL StaysInCharge() {
   }
   if ([call.method isEqualToString:@"showApp"]) {
     result([self showApp:args[@"name"] icon:args[@"icon"]]);
+    return;
+  }
+  if ([call.method isEqualToString:@"alert"]) {
+    [self alert:args[@"name"] title:args[@"title"] text:args[@"text"] result:result];
+    return;
+  }
+  if ([call.method isEqualToString:@"endAlert"]) {
+    if ([_alerts containsObject:args[@"name"]]) [self endAlerts:@[ args[@"name"] ]];
+    result(nil);
     return;
   }
   PortdeckLoaded* loaded = _loaded[name];
@@ -216,6 +233,72 @@ static BOOL StaysInCharge() {
     NSApp.applicationIconImage = picture;
   }
   return window ? nil : Failure(@"the app has no window");
+}
+
+// macOS answers on a thread of its own, and only after the person did, if they have to allow it first.
+- (void)alert:(NSString*)name title:(NSString*)title text:(NSString*)text result:(FlutterResult)result {
+  void (^answer)(NSString*) = ^(NSString* why) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      result(why == nil ? nil : Failure(why));
+    });
+  };
+  // Without a bundle macOS ends the app here.
+  if (NSBundle.mainBundle.bundleIdentifier == nil) return answer(@"the program is no app with an identifier");
+  UNUserNotificationCenter* center = UNUserNotificationCenter.currentNotificationCenter;
+  if (center.delegate == nil) center.delegate = self;
+  if (center.delegate != self) return answer(@"the app has a delegate of its own for notifications");
+  [_alerts addObject:name];
+  void (^show)(void) = ^{
+    UNMutableNotificationContent* content = [[UNMutableNotificationContent alloc] init];
+    content.title = title;
+    content.body = text;
+    [center addNotificationRequest:[UNNotificationRequest requestWithIdentifier:name content:content trigger:nil]
+             withCompletionHandler:^(NSError* error) {
+               answer(error.localizedDescription);
+             }];
+  };
+  [center getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings* settings) {
+    if (settings.authorizationStatus == UNAuthorizationStatusDenied) {
+      return answer(@"the settings of macOS do not allow it for this app");
+    }
+    if (settings.authorizationStatus != UNAuthorizationStatusNotDetermined) return show();
+    [center requestAuthorizationWithOptions:UNAuthorizationOptionAlert
+                          completionHandler:^(BOOL granted, NSError* error) {
+                            if (granted) show();
+                            else answer(error.localizedDescription ?: @"the person does not allow it");
+                          }];
+  }];
+}
+
+- (void)endAlerts:(NSArray<NSString*>*)names {
+  UNUserNotificationCenter* center = UNUserNotificationCenter.currentNotificationCenter;
+  [center removePendingNotificationRequestsWithIdentifiers:names];
+  [center removeDeliveredNotificationsWithIdentifiers:names];
+  [_alerts minusSet:[NSSet setWithArray:names]];
+}
+
+// By default macOS shows none while the app is in front.
+- (void)userNotificationCenter:(UNUserNotificationCenter*)center
+       willPresentNotification:(UNNotification*)notification
+         withCompletionHandler:(void (^)(UNNotificationPresentationOptions))show {
+  show(UNNotificationPresentationOptionBanner | UNNotificationPresentationOptionList);
+}
+
+- (void)userNotificationCenter:(UNUserNotificationCenter*)center
+    didReceiveNotificationResponse:(UNNotificationResponse*)response
+             withCompletionHandler:(void (^)(void))done {
+  NSString* name = response.notification.request.identifier;
+  const BOOL pressed = [response.actionIdentifier isEqualToString:UNNotificationDefaultActionIdentifier];
+  dispatch_async(dispatch_get_main_queue(), ^{
+    if (pressed) {
+      NSWindow* window = self->_registrar.view.window;
+      if (window.miniaturized) [window deminiaturize:nil];
+      [NSApp activateIgnoringOtherApps:YES];
+      [window makeKeyAndOrderFront:nil];
+      [self->_channel invokeMethod:@"alertPressed" arguments:@{@"name" : name}];
+    }
+    done();
+  });
 }
 
 - (BOOL)hasKeyboard:(PortdeckLoaded*)loaded {
